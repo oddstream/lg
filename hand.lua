@@ -131,8 +131,8 @@ function Hand:layout(r)
 		return
 	end
 	self.x = r.x + (r.width / 2) - (self:getWidth() / 2)
-	local gap = _G.SETTINGS.cardHeight / 4
-	if self.flipFunc == Card.flipDown then    -- TODO ugly code smell
+	local gap = _G.SETTINGS.cardHeight / 2	-- label height
+	if self.flipFunc == Card.flipDown then	-- TODO ugly code smell
 		self.y = r.y + gap
 	else
 		self.y = r.y + r.height - _G.SETTINGS.cardHeight - gap

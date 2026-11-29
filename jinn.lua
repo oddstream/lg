@@ -8,12 +8,13 @@ local log = require 'log'
 
 local poker = require 'poker with tie break'
 local Card  = require 'card'
+local Fly = require 'ui_fly'
 
 local roundHandSizes = {
-	{bot=6, ape=9},
-	{bot=7, ape=9},
-	{bot=7, ape=8},
-	{bot=7, ape=8},
+	{bot=6, ape=7},
+	{bot=7, ape=7},
+	{bot=7, ape=7},
+	{bot=7, ape=7},
 	{bot=8, ape=7},
 	{bot=8, ape=7},
 	{bot=8, ape=7},
@@ -55,41 +56,54 @@ function Jinn.new(baize)
 		botRoundsWon = 0,
 		apeRoundsWon = 0,
 	}
-	-- for the moment, the bot is always the dealer
 	return setmetatable(o, Jinn)
 end
 
+function Jinn:autoSelect()
+	local hand = self.baize.apeHand
+	local arr = hand:createCopy('all')
+	hand.sel = poker.handTypeEx(arr)
+	for _, c in ipairs(hand.cards) do
+		c:unselect()
+	end
+	for _, cs in ipairs(hand.sel.cards) do
+		-- find cs in bot cards
+		for _, ch in pairs(hand.cards) do
+			if cs.ord == ch.ord and cs.suit == ch.suit then
+				ch:select()
+			end
+		end
+	end
+	self:apeHandChanged()
+end
+
 function Jinn:botHandChanged()
-	local hand, typeLabel, multLabel = self.baize.botHand, self.baize.botTypeLabel, self.baize.botMultLabel
+	local hand, label = self.baize.botHand, self.baize.botSelLabel
 	hand:sort()
 	hand:fan()
 	---@type Card[]
 	local arr = hand:createCopy('all')
 	if #arr > 0 then
 		hand.sel = poker.handTypeEx(arr)
-		typeLabel.text = hand.sel.type
-		multLabel.text = string.format('%d x %d = %d', hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
+		label.text = string.format('%s %d x %d = %d', hand.sel.type, hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
 	else
 		hand.sel = nil
-		typeLabel.text = '(no selection)'
-		multLabel.text = '0 x 0 = 0'
+		label.text = '(no selection)'
 	end
 end
 
 function Jinn:apeHandChanged()
-	local hand, typeLabel, multLabel = self.baize.apeHand, self.baize.apeTypeLabel, self.baize.apeMultLabel
+	local hand, label = self.baize.apeHand, self.baize.apeSelLabel
 	hand:sort()
 	hand:fan()
 	---@type Card[]
 	local arr = hand:createCopy('selected')
 	if #arr > 0 then
 		hand.sel = poker.handTypeEx(arr)
-		typeLabel.text = hand.sel.type
-		multLabel.text = string.format('%d x %d = %d', hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
+		label.text = string.format('%s %d x %d = %d', hand.sel.type, hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
 	else
 		hand.sel = nil
-		typeLabel.text = '(no selection)'
-		multLabel.text = '0 x 0 = 0'
+		label.text = '(no selection)'
 	end
 end
 
@@ -184,8 +198,7 @@ function Jinn:play()
 	self.baize.botHand:fan()
 
 	-- show what type of hand the bot has
-	self.baize.botTypeLabel.state = 'active'
-	self.baize.botMultLabel.state = 'active'
+	self.baize.botSelLabel.state = 'active'
 
 	self.state = 'cashout'
 end
@@ -205,8 +218,7 @@ end
 function Jinn:cashout()
 
 	-- player has pressed the cashout button
-	self.baize.botTypeLabel.state = 'hidden'
-	self.baize.botMultLabel.state = 'hidden'
+	self.baize.botSelLabel.state = 'hidden'
 
 	-- update score/coins
 	assert(self.baize.botHand.sel)
@@ -224,17 +236,31 @@ function Jinn:cashout()
 
 	-- TODO UI bling here
 	if botTotal > apeTotal then
-		log.info('cashout - bot wins hand')
+		log.info('cashout - bot wins hand', botTotal, 'to', apeTotal)
 	elseif apeTotal > botTotal then
-		log.info('cashout - ape wins hand')
+		log.info('cashout - ape wins hand', apeTotal, 'to', botTotal)
 	else
-		log.info('cashout - drawn hand')
+		log.info('cashout - drawn hand, both scored', apeTotal)
 	end
 
-	self.botScoreThisRound = self.botScoreThisRound + botTotal
-	self.apeScoreThisRound = self.apeScoreThisRound + apeTotal
-	self.baize.botScoreLabel.text = string.format('Bot %d', self.botScoreThisRound)
-	self.baize.apeScoreLabel.text = string.format('Ape %d', self.apeScoreThisRound)
+	table.insert(self.baize.flies,
+		Fly.new(self.baize.botSelLabel,
+			self.baize.botScoreLabel,
+			string.format('+%d', botTotal),
+			function()
+				self.botScoreThisRound = self.botScoreThisRound + botTotal
+				self.baize.botScoreLabel.text = string.format('%d', self.botScoreThisRound)
+			end
+		))
+	table.insert(self.baize.flies,
+		Fly.new(self.baize.apeSelLabel,
+			self.baize.apeScoreLabel,
+			string.format('+%d', apeTotal),
+			function()
+				self.apeScoreThisRound = self.apeScoreThisRound + apeTotal
+				self.baize.apeScoreLabel.text = string.format('%d', self.apeScoreThisRound)
+			end
+		))
 
 	-- move selected bot cards to discard
 	local src = self.baize.botHand.cards
@@ -276,7 +302,7 @@ function Jinn:cashout()
 		-- or until only two cards remain in the stock pile,
 		-- in which case the round ends in a draw and no points are awarded."
 		-- TODO UI bling
-		log.info('cashout - hand drawn by stock exhaustion')
+		log.info('cashout - round ended by stock exhaustion')
 
 		-- no more hands possible, so this is the end of the round
 		-- TODO UI bling
@@ -319,16 +345,15 @@ function Jinn:action()
 		self:botHandChanged()
 		self:apeHandChanged()
 
-		self.baize.roundLabel.text = string.format('Round %d of %d', self.round, #roundHandSizes)
-		self.baize.roundProgressLabel.text = string.format('Bot %d, Ape %d',
-			self.botRoundsWon,
-			self.apeRoundsWon
-		)
-		self.baize.botScoreLabel.text = string.format('Bot %d', self.botScoreThisRound)
-		self.baize.apeScoreLabel.text = string.format('Ape %d', self.apeScoreThisRound)
-		--
-		self.baize.botTypeLabel.state = 'hidden'
-		self.baize.botMultLabel.state = 'hidden'
+		self.baize.titlebar.text = string.format('Round %d of %d', self.round, #roundHandSizes)
+		-- self.baize.roundProgressLabel.text = string.format('Bot %d, Ape %d',
+		-- 	self.botRoundsWon,
+		-- 	self.apeRoundsWon
+		-- )
+		self.baize.botScoreLabel.text = string.format('%d', self.botScoreThisRound)
+		self.baize.apeScoreLabel.text = string.format('%d', self.apeScoreThisRound)
+		
+		self.baize.botSelLabel.state = 'hidden'
 
 		self.baize.apeHand.sel = nil
 		self.baize.playButton.state = 'disabled'
@@ -348,10 +373,8 @@ function Jinn:action()
 			log.info('game drawn')
 		end
 		-- TODO UI bling
-		PopScene()	-- pop Baize to go back to Menu
+		PopScene()	-- pop Baize to go back to Menu TODO needs resize
 	elseif self.state == 'apePlayOrDraw' then
-		self.baize.handLabel.text = string.format('Hand %d', self.hand)
-
 		if self.baize.apeHand:numberSelected() > 0 then
 			self.baize.playButton.state = 'active'
 		else
@@ -364,20 +387,27 @@ function Jinn:action()
 		-- waiting for player to discard, do nothing
 	elseif self.state == 'botPlayOrDraw' then
 		-- bot must play, or take a card from stock or discard
-		-- cheat: if bot hand > ape hand, then play
 
 		assert(self.baize.botHand.sel)
-		local botScore = self.baize.botHand.sel.value * self.baize.botHand.sel.score
+		local botTotal = self.baize.botHand.sel.value * self.baize.botHand.sel.score
 
-		-- ape may have nothing selected
-		---@type Card[]
-		local arr = self.baize.apeHand:createCopy('all')
-		---@type PokerHandInfo
-		local info = poker.handTypeEx(arr)
-		---@type number
-		local apeScore = info.value * info.score
+		-- ape may have nothing selected, so cheat and see what their best hand might be
+		local apeTotal = 0
+		if self.baize.apeHand.sel then
+			apeTotal = self.baize.apeHand.sel.value * self.baize.apeHand.sel.score
+		else
+			local arr = self.baize.apeHand:createCopy('all')
+			local info = poker.handTypeEx(arr)
+			apeTotal = info.value * info.score
+		end
 
-		if botScore > apeScore then
+		-- to be sporting, because bot already cheats:
+		-- if it's the bot's turn to play first,
+		-- and it plays immediately (ie without drawing and discarding)
+		-- then the ape won't have had time to select any cards
+		-- and so won't score anything
+		-- so, don't always let bot play if ape has nothing selected
+		if botTotal > 120 and botTotal > apeTotal and math.random() > 0.5 then
 			self:play()
 		elseif #self.baize.stock.cards == 0 or #self.baize.discard.cards == 0 then
 			-- if stock or discard empty, bot can't have a fair turn
@@ -388,13 +418,13 @@ function Jinn:action()
 			-- create a copy of hand, add peeked discard card, test
 			-- use best source
 			---@type Card[]
-			arr = self.baize.botHand:createCopy('all')
+			local arr = self.baize.botHand:createCopy('all')
 			---@type Card
 			local c = self.baize.stock:peek()
 			if not c then
 			else
 				table.insert(arr, {ord=c.ord, suit=c.suit})
-				info = poker.handTypeEx(arr)
+				local info = poker.handTypeEx(arr)
 				local stockScore = info.value * info.score
 
 				arr = self.baize.botHand:createCopy('all')

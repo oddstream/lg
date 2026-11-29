@@ -39,7 +39,6 @@ function Stock:fill()
 			-- card owner is assigned in Pile.push
 		end
 	end
-	print(#self.cards, 'cards')
 end
 
 function Stock:shuffle()

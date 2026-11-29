@@ -40,7 +40,7 @@ local Util = require 'util'
 ---@field flipping function
 ---@field static function
 ---@field transitioning function
----@field nearEnough function
+---@field _nearEnough function
 ---@field stopTransition function
 ---@field dragging function
 ---@field startDrag function
@@ -63,11 +63,11 @@ end
 ---@return boolean
 function Card.isCard(c)
 	return c ~= nil 
-	and type(c)=='table' 
-	and c.__index==Card 
-	and type(c.suit)=='string' 
-	and type(c.ord)=='number' 
-	and type(c.prone)=='boolean' 
+	and type(c)=='table'
+	and c.__index==Card
+	and type(c.suit)=='string'
+	and type(c.ord)=='number'
+	and type(c.prone)=='boolean'
 	and type(c.x) == 'number'
 	and type(c.y) == 'number'
 end
@@ -189,8 +189,9 @@ function Card:transitioning()
 	return self.dst ~= nil
 end
 
+---@param self Card
 ---@return boolean
-function Card:nearEnough()
+local function _nearEnough(self)
 	return math.abs(self.x - self.dst.x) < 1.0 and math.abs(self.y - self.dst.y) < 1.0
 	-- return self.x == self.dst.x and self.y == self.dst.y
 end
@@ -214,7 +215,7 @@ function Card:transitionTo(x, y)
 	end
 
 	if self.dst then
-		if self:nearEnough() then
+		if _nearEnough(self) then
 			self:setPosition(x, y)
 			return	-- repeat request
 		end
@@ -279,7 +280,7 @@ end
 function Card:update(dt_seconds)
 
 	if self:transitioning() then
-		if not self:nearEnough() then
+		if not _nearEnough(self) then
 			-- Calculate the fraction of the total duration that has passed
 			local t = (love.timer.getTime() - self.lerpStartTime) / self.aniTime
 			self.x = self.aniFunc(self.src.x, self.dst.x, t)

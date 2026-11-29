@@ -23,12 +23,12 @@ function Splash.new()
 end
 
 function Splash:load()
-	print 'splash loaded'
+	-- print 'splash loaded'
 	self.logo = love.graphics.newImage('assets/love_icon_512x512.png')
 end
 
 function Splash:unload()
-	print 'splash unloaded'
+	-- print 'splash unloaded'
 	self.logo = nil
 	self.backgroundCanvas = nil
 end

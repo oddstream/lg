@@ -4,6 +4,8 @@ local log = require 'log'
 
 local Button = require 'ui_button'
 local Label = require 'ui_label'
+local Fly = require 'ui_fly'
+local Titlebar = require 'ui_titlebar'
 local Scene = require 'scene'
 local Pile = require 'pile'
 local Stock = require 'stock'
@@ -24,13 +26,18 @@ require 'colors'
 ---@class (exact) Baize
 ---@field __index Baize
 ---@field __tostring function
----@field uiRect Rect
+---@field titleRect Rect
 ---@field cardRect Rect
 ---@field stroke table
 ---@field labels Label[]
 ---@field buttons Button[]
 ---@field playButton Widget
 ---@field cashoutButton Widget
+---@field botSelLabel Label
+---@field botScoreLabel Label
+---@field apeSelLabel Label
+---@field apeScoreLabel Label
+---@field flies Fly[]
 ---@field new function
 ---@field load function
 ---@field unload function
@@ -61,7 +68,7 @@ function Baize.new()
 	o.backgroundCanvas = nil
 	o.stock = Stock.new()
 	o.stock:fill()
-	log.info('Baize.new() created', #o.stock.cards, 'cards')
+	-- log.info('Baize.new() created', #o.stock.cards, 'cards')
 	o.discard = Discard.new()
 
 	o.botHand = Hand.new(Card.flipDown)
@@ -101,68 +108,40 @@ function Baize.new()
     })
 	table.insert(o.buttons, o.cashoutButton)
 
-	-- [ Round 7 ]
-	-- [ Bot Score ]
-	-- [ Bot Hand Type ]
-	-- [ Bot 12 x 10 ]
-	-- [ Ape Score ]
-	-- [ Ape Hand Type ]
-	-- [ Ape 7 x 2 ]
-
-	o.roundLabel = Label.new({
-		backColor = 'Black',
-		foreColor = 'Ivory',
-		state = 'active',
-	})
-	o.roundProgressLabel = Label.new({
-		backColor = 'Black',
-		foreColor = 'Ivory',
-		state = 'active',
-	})
-
-	o.handLabel = Label.new({
-		backColor = 'DarkGreen',
-		foreColor = 'Ivory',
-		state = 'active',
-	})
+	o.titlebar = Titlebar.new({})
+	-- o.roundProgressLabel = Label.new({
+	-- 	backColor = 'Black',
+	-- 	foreColor = 'Ivory',
+	-- 	state = 'active',
+	-- })
 
 	o.botScoreLabel = Label.new({
-		-- backColor = 'DarkGreen',
+		backColor = 'DarkGreen',
 		foreColor = 'CornflowerBlue',
 		state = 'active',
 	})
-	o.botTypeLabel = Label.new({
+	o.botSelLabel = Label.new({
 		-- backColor = 'DarkGreen',
-		foreColor = 'CornflowerBlue',
-		state = 'active',
-	})
-	o.botMultLabel = Label.new({
-		-- backColor = 'DarkGreen',
-		foreColor = 'CornflowerBlue',
+		foreColor = 'Ivory',
 		state = 'active',
 	})
 
 	o.apeScoreLabel = Label.new({
-		-- backColor = 'DarkGreen',
+		backColor = 'DarkGreen',
 		foreColor = 'Ivory',
 		state = 'active',
 	})
-	o.apeTypeLabel = Label.new({
-		-- backColor = 'DarkGreen',
-		foreColor = 'Ivory',
-		state = 'active',
-	})
-	o.apeMultLabel = Label.new({
+	o.apeSelLabel = Label.new({
 		-- backColor = 'DarkGreen',
 		foreColor = 'Ivory',
 		state = 'active',
 	})
 	o.labels = {
-        o.roundLabel, o.roundProgressLabel,
-		o.handLabel,
-		o.botScoreLabel,o.botTypeLabel,o.botMultLabel,
-		o.apeScoreLabel,o.apeTypeLabel,o.apeMultLabel
+		o.botScoreLabel,o.botSelLabel,
+		o.apeScoreLabel,o.apeSelLabel
 	}
+
+	o.flies = {}
 
 	setmetatable(o, Baize)
 
@@ -471,6 +450,8 @@ end
 function Baize:keyPressed(key)
 	if key == 'escape' then
 		PopScene()	-- pop Baize to go back to Menu
+	elseif key == 'a' then
+		self.jinn:autoSelect()
 	elseif key == 'f' then
 		for _, c in ipairs(self.botHand.cards) do
 			c:flip()
@@ -484,8 +465,8 @@ function Baize:resize(w, h)
 	-- log.info("Baize resized to: " .. w .. "x" .. h)
 	self.backgroundCanvas = nil	-- regenerate this at next draw()
 
-	self.uiRect = {x=0, y=0, width=w/6, height=h}
-	self.cardRect = {x=self.uiRect.width, y=0, width=w-self.uiRect.width, height=h}
+	self.titleRect = {x=0, y=0, width=w, height=_G.SETTINGS.cardWidth / 2}
+	self.cardRect = {x=0, y=self.titleRect.height, width=w, height=h - self.titleRect.height}
 	_G.UI_FONT = love.graphics.newFont(_G.ORD_FONT, _G.SETTINGS.cardWidth / 4)
 
 	for _, p in ipairs(self.allPiles) do
@@ -514,13 +495,22 @@ function Baize:resize(w, h)
 			self.cardRect.y + self.cardRect.height - b.radius - gap
 		)
 	end
-	-- labels stack vertically from the top of the uiRect
-	local y = self.uiRect.y
-	for _, l in ipairs(self.labels) do
-		l:resize(w, h)	-- recalc width, height
-		l:setPosition(self.uiRect.x, y)
-		y = y + l.height
-	end
+	self.titlebar:resize(w, h)
+	self.titlebar:setPosition(self.titleRect.x, self.titleRect.y)
+
+	self.botScoreLabel:resize(w, h)
+	self.botSelLabel:resize(w, h)
+	local hx, hy, hw, hh = self.botHand:getRect()
+	self.botScoreLabel:setPosition(hx + hw, hy)
+	self.botSelLabel:setPosition(hx + (hw/2) - (self.botSelLabel.width/2), hy + hh)
+
+	self.apeScoreLabel:resize(w, h)
+	self.apeSelLabel:resize(w, h)
+	hx, hy, hw, hh = self.apeHand:getRect()
+	self.apeScoreLabel:setPosition(hx + hw, hy)
+	self.apeSelLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy + hh)
+
+	-- TODO botScoreLable, apeScoreLabel
 end
 
 ---@return boolean
@@ -551,7 +541,15 @@ function Baize:update(dt_seconds)
 		self.jinn:action()
 		self.elapsed = 0.0
 	end
-
+	for i = #self.flies, 1, - 1 do
+		local f = self.flies[i]
+		if f:arrived() then
+			if f.fn then f.fn() end
+			table.remove(self.flies, i)
+		else
+			f:update(dt_seconds)
+		end
+	end
 end
 
 function Baize:draw()
@@ -604,6 +602,7 @@ function Baize:draw()
 		end
 	end
 
+	self.titlebar:draw()
 	for _, b in ipairs(self.buttons) do
 		b:draw()
 	end
@@ -611,6 +610,9 @@ function Baize:draw()
 		l:draw()
 	end
 
+	for _, f in ipairs(self.flies) do
+		f:draw()
+	end
 --[[
 	if _G.SETTINGS.debug then
 		love.graphics.setFont(_G.UI_FONT)

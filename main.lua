@@ -58,6 +58,9 @@ end
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.load(args)
 	math.randomseed(os.time())
+	-- print(love.filesystem.getUserDirectory())	-- /home/gilbert/
+	-- print(love.filesystem.getIdentity())		-- ginpoker
+	-- print(love.system.getOS())					-- Linux
 
 	stage = scenes.new()
 
