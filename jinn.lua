@@ -8,6 +8,7 @@ local log = require 'log'
 
 local poker = require 'poker with tie break'
 local Card  = require 'card'
+local Flash = require 'ui_flash'
 local Fly = require 'ui_fly'
 
 local roundHandSizes = {
@@ -88,7 +89,7 @@ function Jinn:botHandChanged()
 		label.text = string.format('%s %d x %d = %d', hand.sel.type, hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
 	else
 		hand.sel = nil
-		label.text = '(no selection)'
+		label.text = '' -- '(no selection)'
 	end
 end
 
@@ -103,7 +104,7 @@ function Jinn:apeHandChanged()
 		label.text = string.format('%s %d x %d = %d', hand.sel.type, hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
 	else
 		hand.sel = nil
-		label.text = '(no selection)'
+		label.text = ''	-- '(no selection)'
 	end
 end
 
@@ -236,31 +237,38 @@ function Jinn:cashout()
 
 	-- TODO UI bling here
 	if botTotal > apeTotal then
+		Flash.new('Bot wins hand')
 		log.info('cashout - bot wins hand', botTotal, 'to', apeTotal)
 	elseif apeTotal > botTotal then
+		Flash.new('Ape wins hand')
 		log.info('cashout - ape wins hand', apeTotal, 'to', botTotal)
 	else
+		Flash.new('Hand drawn')
 		log.info('cashout - drawn hand, both scored', apeTotal)
 	end
 
-	table.insert(self.baize.flies,
-		Fly.new(self.baize.botSelLabel,
-			self.baize.botScoreLabel,
-			string.format('+%d', botTotal),
-			function()
-				self.botScoreThisRound = self.botScoreThisRound + botTotal
-				self.baize.botScoreLabel.text = string.format('%d', self.botScoreThisRound)
-			end
-		))
-	table.insert(self.baize.flies,
-		Fly.new(self.baize.apeSelLabel,
-			self.baize.apeScoreLabel,
-			string.format('+%d', apeTotal),
-			function()
-				self.apeScoreThisRound = self.apeScoreThisRound + apeTotal
-				self.baize.apeScoreLabel.text = string.format('%d', self.apeScoreThisRound)
-			end
-		))
+	self.botScoreThisRound = self.botScoreThisRound + botTotal
+	if botTotal > 0 then
+		table.insert(self.baize.flies,
+			Fly.new(self.baize.botSelLabel,
+				self.baize.botScoreLabel,
+				string.format('+%d', botTotal),
+				function()
+					self.baize.botScoreLabel.text = string.format('%d', self.botScoreThisRound)
+				end
+			))
+		end
+	self.apeScoreThisRound = self.apeScoreThisRound + apeTotal
+	if apeTotal > 0 then
+		table.insert(self.baize.flies,
+			Fly.new(self.baize.apeSelLabel,
+				self.baize.apeScoreLabel,
+				string.format('+%d', apeTotal),
+				function()
+					self.baize.apeScoreLabel.text = string.format('%d', self.apeScoreThisRound)
+				end
+			))
+	end
 
 	-- move selected bot cards to discard
 	local src = self.baize.botHand.cards
@@ -307,12 +315,15 @@ function Jinn:cashout()
 		-- no more hands possible, so this is the end of the round
 		-- TODO UI bling
 		if self.apeScoreThisRound > self.botScoreThisRound then
+			Flash.new('Ape wins round')
 			log.info('cashout - ape wins round')
 			self.apeRoundsWon = self.apeRoundsWon + 1
 		elseif self.botScoreThisRound > self.apeScoreThisRound then
+			Flash.new('Bot wins round')
 			log.info('cashout - bot wins round')
 			self.botRoundsWon = self.botRoundsWon + 1
 		else
+			Flash.new('Round drawn')
 			log.info('cashout - round drawn')
 		end
 		if #roundHandSizes == self.round then
@@ -346,23 +357,25 @@ function Jinn:action()
 		self:apeHandChanged()
 
 		self.baize.titlebar.text = string.format('Round %d of %d', self.round, #roundHandSizes)
-		-- self.baize.roundProgressLabel.text = string.format('Bot %d, Ape %d',
-		-- 	self.botRoundsWon,
-		-- 	self.apeRoundsWon
-		-- )
+		self.baize.roundProgressLabel.text = string.format('Bot %d, Ape %d',
+			self.botRoundsWon,
+			self.apeRoundsWon
+		)
 		self.baize.botScoreLabel.text = string.format('%d', self.botScoreThisRound)
 		self.baize.apeScoreLabel.text = string.format('%d', self.apeScoreThisRound)
-		
+
 		self.baize.botSelLabel.state = 'hidden'
 
 		self.baize.apeHand.sel = nil
 		self.baize.playButton.state = 'disabled'
 		self.baize.cashoutButton.state = 'hidden'
+
 		if self.hand % 2 == 0 then
 			self.state = 'botPlayOrDraw'
 		else
 			self.state = 'apePlayOrDraw'
 		end
+		log.info('round', self.round, 'bot hand', self.baize.botHand.size, 'cards, ape hand', self.baize.apeHand.size, 'cards')
 	elseif self.state == 'gameover' then
 		-- TODO UI bling
 		if self.apeRoundsWon > self.botRoundsWon then

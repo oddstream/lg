@@ -17,13 +17,21 @@ function Menu.new()
 	setmetatable(o, Menu)
 
 	o.backgroundCanvas = nil
-	o.playButton = Button.new({
+	o.playButton1 = Button.new({
 		state = 'active',
-		text = 'Play',
+		text = 'Play 1',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
 		foreColor = 'Ivory',
-		fn = function() TransitionToScene(Baize.new()) end
+		fn = function() TransitionToScene(Baize.new(1)) end
+	})
+	o.playButton2 = Button.new({
+		state = 'active',
+		text = 'Play 2',
+		radiusFactor = 2,
+		backColor = 'CornflowerBlue',
+		foreColor = 'Ivory',
+		fn = function() TransitionToScene(Baize.new(2)) end
 	})
 		o.quitButton = Button.new({
 		state = 'active',
@@ -33,7 +41,7 @@ function Menu.new()
 		foreColor = 'Ivory',
 		fn = function() love.event.quit(0) end,
 	})
-	o.buttons = {o.playButton,o.quitButton}
+	o.buttons = {o.playButton1,o.playButton2,o.quitButton}
 
 	o:resize(love.graphics.getWidth(), love.graphics.getHeight())
 

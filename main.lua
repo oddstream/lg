@@ -38,7 +38,7 @@ _G.ORD_FONT = 'assets/fonts/Acme-Regular.ttf'
 ---@type string
 _G.SUIT_FONT = 'assets/fonts/DejaVuSans.ttf'
 
----@type love.Font
+---@type love.Font | nil
 _G.UI_FONT = love.graphics.newFont(_G.ORD_FONT, _G.SETTINGS.cardWidth / 6)
 
 -- instance of a Scenes object, holding stack of scenes, with the current scene at index 1

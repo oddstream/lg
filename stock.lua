@@ -30,13 +30,16 @@ function Stock.new()
 	return setmetatable(o, Stock)
 end
 
-function Stock:fill()
-	for _, ord in ipairs(_G.ALLORDS) do
-		for _, suit in ipairs(_G.ALLSUITS) do
-			local c = Card.new({ord = ord, suit = suit, prone = true})
-			assert(Card.isCard(c))
-			Pile.push(self, c)
-			-- card owner is assigned in Pile.push
+---@param packs integer
+function Stock:fill(packs)
+	for _ = 1, packs do
+		for _, ord in ipairs(_G.ALLORDS) do
+			for _, suit in ipairs(_G.ALLSUITS) do
+				local c = Card.new({ord = ord, suit = suit, prone = true})
+				assert(Card.isCard(c))
+				Pile.push(self, c)
+				-- card owner is assigned in Pile.push
+			end
 		end
 	end
 end

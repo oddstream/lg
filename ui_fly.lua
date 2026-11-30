@@ -1,4 +1,4 @@
--- fly.lua
+-- ui_fly.lua
 
 local log = require 'log'
 
@@ -9,8 +9,8 @@ local Util = require 'util'
 ---@field pos table
 ---@field dst table
 ---@field foreColor string
----@field lerpStartTime number
----@filed fn function
+---@field startTime number
+---@field fn function
 ---@field new function
 ---@field arrived function
 ---@field update function
@@ -43,7 +43,7 @@ function Fly.new(src, dst, text, fn)
 	local o = {
 		text = text,
 		foreColor = src.foreColor,
-		lerpStartTime = love.timer.getTime(),
+		startTime = love.timer.getTime(),
 		fn = fn
 	}
 	local tw, th = _G.UI_FONT:getWidth(text), _G.UI_FONT:getHeight()
@@ -54,13 +54,14 @@ end
 
 ---@return boolean
 function Fly:arrived()
-	return self.pos.x == self.dst.x and self.pos.y == self.dst.y
+	return _nearEnough(self)
+	-- return self.pos.x == self.dst.x and self.pos.y == self.dst.y
 end
 
 ---@param dt_seconds number
 function Fly:update(dt_seconds)
 	if not _nearEnough(self) then
-		local t = (love.timer.getTime() - self.lerpStartTime) / (5.0)
+		local t = (love.timer.getTime() - self.startTime) / (5.0)
 		self.pos.x = Util.smootherstep(self.pos.x, self.dst.x, t)
 		self.pos.y = Util.smootherstep(self.pos.y, self.dst.y, t)
 	else

@@ -4,6 +4,7 @@ local log = require 'log'
 
 local Button = require 'ui_button'
 local Label = require 'ui_label'
+local Flash = require 'ui_flash'
 local Fly = require 'ui_fly'
 local Titlebar = require 'ui_titlebar'
 local Scene = require 'scene'
@@ -62,12 +63,13 @@ local Baize = {}
 Baize.__index = Baize
 setmetatable(Baize, {__index = Scene})
 
-function Baize.new()
+---@param packs integer
+function Baize.new(packs)
 	local o = Scene.new('baize')
 
 	o.backgroundCanvas = nil
 	o.stock = Stock.new()
-	o.stock:fill()
+	o.stock:fill(packs)
 	-- log.info('Baize.new() created', #o.stock.cards, 'cards')
 	o.discard = Discard.new()
 
@@ -109,11 +111,11 @@ function Baize.new()
 	table.insert(o.buttons, o.cashoutButton)
 
 	o.titlebar = Titlebar.new({})
-	-- o.roundProgressLabel = Label.new({
-	-- 	backColor = 'Black',
-	-- 	foreColor = 'Ivory',
-	-- 	state = 'active',
-	-- })
+	o.roundProgressLabel = Label.new({
+		backColor = 'Black',
+		foreColor = 'Ivory',
+		state = 'active',
+	})
 
 	o.botScoreLabel = Label.new({
 		backColor = 'DarkGreen',
@@ -137,6 +139,7 @@ function Baize.new()
 		state = 'active',
 	})
 	o.labels = {
+		o.roundProgressLabel,
 		o.botScoreLabel,o.botSelLabel,
 		o.apeScoreLabel,o.apeSelLabel
 	}
@@ -498,6 +501,8 @@ function Baize:resize(w, h)
 	self.titlebar:resize(w, h)
 	self.titlebar:setPosition(self.titleRect.x, self.titleRect.y)
 
+    self.roundProgressLabel:resize(w, h)
+
 	self.botScoreLabel:resize(w, h)
 	self.botSelLabel:resize(w, h)
 	local hx, hy, hw, hh = self.botHand:getRect()
@@ -509,8 +514,6 @@ function Baize:resize(w, h)
 	hx, hy, hw, hh = self.apeHand:getRect()
 	self.apeScoreLabel:setPosition(hx + hw, hy)
 	self.apeSelLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy + hh)
-
-	-- TODO botScoreLable, apeScoreLabel
 end
 
 ---@return boolean
@@ -550,6 +553,7 @@ function Baize:update(dt_seconds)
 			f:update(dt_seconds)
 		end
 	end
+	Flash.update(dt_seconds)
 end
 
 function Baize:draw()
@@ -609,6 +613,8 @@ function Baize:draw()
 	for _, l in ipairs(self.labels) do
 		l:draw()
 	end
+
+	Flash.draw()
 
 	for _, f in ipairs(self.flies) do
 		f:draw()
