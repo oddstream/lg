@@ -34,7 +34,7 @@ Flash.__index = Flash
 ---@param text string
 function Flash.new(text)
 
-	-- if we are already displaying this message, reset secondsLeft and quit
+	-- if we are already displaying this message, reset duration and quit
 	for _, t in ipairs(list) do
 		if t.text == text then
 			t.duration = 6
@@ -58,7 +58,6 @@ function Flash.new(text)
 	o.gap = font:getWidth('M')
 	-- create a texture to avoid calling rectangle, print every frame
 	love.graphics.setDefaultFilter('linear', 'linear', 1)
-
 	local canvas = love.graphics.newCanvas(o.rw, o.rh)
 	love.graphics.setCanvas(canvas)
 	Util.setColor('UiBackground')

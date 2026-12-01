@@ -12,9 +12,11 @@ local Util = require 'util'
 ---@field startTime number
 ---@field fn function
 ---@field new function
----@field arrived function
 ---@field update function
 ---@field draw function
+
+---@type Fly[]
+local list = {}
 
 local Fly = {}
 Fly.__index = Fly
@@ -30,7 +32,6 @@ end
 ---@param dst table
 ---@param text string
 ---@param fn function
----@return Fly
 function Fly.new(src, dst, text, fn)
 	assert(type(src.x)=='number')
 	assert(type(src.y)=='number')
@@ -42,39 +43,48 @@ function Fly.new(src, dst, text, fn)
 	assert(type(dst.height)=='number')
 	local o = {
 		text = text,
-		foreColor = src.foreColor,
+		foreColor = dst.foreColor,
 		startTime = love.timer.getTime(),
 		fn = fn
 	}
 	local tw, th = _G.UI_FONT:getWidth(text), _G.UI_FONT:getHeight()
 	o.pos = { x = src.x + src.width / 2 - tw/2, y = src.y + src.height / 2 - th/2}
 	o.dst = { x = dst.x + dst.width / 2 - tw/2, y = dst.y + dst.height / 2 - th/2}
-	return setmetatable(o, Fly)
-end
 
----@return boolean
-function Fly:arrived()
-	return _nearEnough(self)
-	-- return self.pos.x == self.dst.x and self.pos.y == self.dst.y
+	table.insert(list, setmetatable(o, Fly))
 end
 
 ---@param dt_seconds number
-function Fly:update(dt_seconds)
-	if not _nearEnough(self) then
-		local t = (love.timer.getTime() - self.startTime) / (5.0)
-		self.pos.x = Util.smootherstep(self.pos.x, self.dst.x, t)
-		self.pos.y = Util.smootherstep(self.pos.y, self.dst.y, t)
-	else
-		self.pos.x = self.dst.x
-		self.pos.y = self.dst.y
+function Fly.update(dt_seconds)
+	if #list > 0 then
+		for _, f in ipairs(list) do
+			if not _nearEnough(f) then
+				local t = (love.timer.getTime() - f.startTime) / (5.0)
+				f.pos.x = Util.smootherstep(f.pos.x, f.dst.x, t)
+				f.pos.y = Util.smootherstep(f.pos.y, f.dst.y, t)
+			else
+				f.pos.x = f.dst.x
+				f.pos.y = f.dst.y
+			end
+		end
+		-- remove the oldest (last in table) if it has reached destination
+		if _nearEnough(list[#list]) then
+			local f = list[#list]
+			if f.fn then f.fn() end
+			table.remove(list)
+		end
 	end
 end
 
-function Fly:draw()
-	Util.setColor(self.foreColor)
-	love.graphics.setFont(_G.UI_FONT)
-	love.graphics.print(self.text, self.pos.x, self.pos.y)
-	love.graphics.setColor(1, 1, 1, 1)
+function Fly.draw()
+	if #list > 0 then
+		love.graphics.setFont(_G.UI_FONT)
+		for _, f in ipairs(list) do
+			Util.setColor(f.foreColor)
+			love.graphics.print(f.text, f.pos.x, f.pos.y)
+			love.graphics.setColor(1, 1, 1, 1)
+		end
+	end
 end
 
 return Fly

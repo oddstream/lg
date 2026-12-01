@@ -14,13 +14,16 @@
 	// "editor.fontFamily": "Droid Sans Mono",
 	// "editor.fontFamily": "Inconsolata",
 	// "editor.fontFamily": "Go Mono",
-    "workbench.colorTheme": "Visual Studio Dark",
+    "editor.fontLigatures": true,
     "editor.minimap.enabled": false,
     "editor.fontSize": 16,
+	"editor.insertSpaces": false,
+    "editor.detectIndentation": false,
+    "editor.tabSize": 4,
     "git.confirmSync": false,
-    "editor.fontLigatures": true,
 	"chat.disableAIFeatures": true,
 	"Lua.runtime.version": "LuaJIT",
+    "workbench.colorTheme": "Visual Studio Dark",
 	"Lua.workspace.library": [
 		"${3rd}/love2d/library"
 	],

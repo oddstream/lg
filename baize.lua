@@ -32,13 +32,13 @@ require 'colors'
 ---@field stroke table
 ---@field labels Label[]
 ---@field buttons Button[]
+---@field autoSelectButton Widget
 ---@field playButton Widget
 ---@field cashoutButton Widget
 ---@field botSelLabel Label
 ---@field botScoreLabel Label
 ---@field apeSelLabel Label
 ---@field apeScoreLabel Label
----@field flies Fly[]
 ---@field new function
 ---@field load function
 ---@field unload function
@@ -90,6 +90,16 @@ function Baize.new(packs)
 		})
 		table.insert(o.buttons, o.quitButton)
 	end
+	o.autoSelectButton = Button.new({
+		state = 'active',
+		text = 'Auto',
+		radiusFactor = 2,
+		backColor = 'CornflowerBlue',
+		foreColor = 'Ivory',
+		fn = function() o.jinn:autoSelect() end,
+    })
+	table.insert(o.buttons, o.autoSelectButton)
+
 	o.playButton = Button.new({
 		state = 'disabled',
 		text = 'Play',
@@ -143,8 +153,6 @@ function Baize.new(packs)
 		o.botScoreLabel,o.botSelLabel,
 		o.apeScoreLabel,o.apeSelLabel
 	}
-
-	o.flies = {}
 
 	setmetatable(o, Baize)
 
@@ -348,7 +356,7 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
 		for _, c in ipairs(self.apeHand.cards) do
 			c:unselect()
 		end
-		self.apeHand:fan()
+		self.jinn:apeHandChanged()
 		self.stroke = nil
 		return
 	end
@@ -498,6 +506,13 @@ function Baize:resize(w, h)
 			self.cardRect.y + self.cardRect.height - b.radius - gap
 		)
 	end
+	-- auto select button sits above Play/Cashouty buttons
+	self.autoSelectButton:resize(w, h)
+	self.autoSelectButton:setPosition(
+		x,
+		self.playButton.y - (self.autoSelectButton.radius * 2) - (self.autoSelectButton.radius / 2)
+	)
+
 	self.titlebar:resize(w, h)
 	self.titlebar:setPosition(self.titleRect.x, self.titleRect.y)
 
@@ -544,15 +559,7 @@ function Baize:update(dt_seconds)
 		self.jinn:action()
 		self.elapsed = 0.0
 	end
-	for i = #self.flies, 1, - 1 do
-		local f = self.flies[i]
-		if f:arrived() then
-			if f.fn then f.fn() end
-			table.remove(self.flies, i)
-		else
-			f:update(dt_seconds)
-		end
-	end
+	Fly.update(dt_seconds)
 	Flash.update(dt_seconds)
 end
 
@@ -614,11 +621,9 @@ function Baize:draw()
 		l:draw()
 	end
 
+	Fly.draw()
 	Flash.draw()
 
-	for _, f in ipairs(self.flies) do
-		f:draw()
-	end
 --[[
 	if _G.SETTINGS.debug then
 		love.graphics.setFont(_G.UI_FONT)

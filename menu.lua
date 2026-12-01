@@ -19,7 +19,7 @@ function Menu.new()
 	o.backgroundCanvas = nil
 	o.playButton1 = Button.new({
 		state = 'active',
-		text = 'Play 1',
+		text = '1',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
 		foreColor = 'Ivory',
@@ -27,13 +27,13 @@ function Menu.new()
 	})
 	o.playButton2 = Button.new({
 		state = 'active',
-		text = 'Play 2',
+		text = '2',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
 		foreColor = 'Ivory',
 		fn = function() TransitionToScene(Baize.new(2)) end
 	})
-		o.quitButton = Button.new({
+	o.quitButton = Button.new({
 		state = 'active',
 		text = 'Quit',
 		radiusFactor = 2,
