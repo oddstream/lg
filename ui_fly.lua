@@ -6,9 +6,9 @@ local Util = require 'util'
 
 ---@class (exact) Fly
 ---@field text string
+---@field foreColor string
 ---@field pos table
 ---@field dst table
----@field foreColor string
 ---@field startTime number
 ---@field fn function
 ---@field new function
@@ -41,6 +41,7 @@ function Fly.new(src, dst, text, fn)
 	assert(type(dst.y)=='number')
 	assert(type(dst.width)=='number')
 	assert(type(dst.height)=='number')
+	assert(type(dst.foreColor)=='string')
 	local o = {
 		text = text,
 		foreColor = dst.foreColor,
@@ -82,8 +83,8 @@ function Fly.draw()
 		for _, f in ipairs(list) do
 			Util.setColor(f.foreColor)
 			love.graphics.print(f.text, f.pos.x, f.pos.y)
-			love.graphics.setColor(1, 1, 1, 1)
 		end
+		love.graphics.setColor(1, 1, 1, 1)
 	end
 end
 

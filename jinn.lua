@@ -267,7 +267,7 @@ function Jinn:cashout()
 				self.baize.botScoreLabel,
 				string.format('+%d', botTotal),
 				function()
-					self.baize.botScoreLabel.text = string.format('%d', self.botScoreThisRound)
+					self.baize.botScoreLabel.text = string.format('Bot %d', self.botScoreThisRound)
 				end
 			)
 		end
@@ -277,7 +277,7 @@ function Jinn:cashout()
 				self.baize.apeScoreLabel,
 				string.format('+%d', apeTotal),
 				function()
-					self.baize.apeScoreLabel.text = string.format('%d', self.apeScoreThisRound)
+					self.baize.apeScoreLabel.text = string.format('Ape %d', self.apeScoreThisRound)
 				end
 			)
 	end
@@ -342,7 +342,7 @@ function Jinn:cashout()
 	else
 		-- hand not finished (by stock exhaustion), go do another one
 		self.hand = self.hand + 1
-
+		self.baize.handLabel.text =  string.format('Hand %d', self.hand)
 		if self.hand % 2 == 0 then
 			self.state = 'botPlayOrDraw'
 		else
@@ -364,13 +364,14 @@ function Jinn:action()
 		self:botHandChanged()
 		self:apeHandChanged()
 
-		self.baize.titlebar.text = string.format('Round %d of %d', self.round, #roundHandSizes)
+		self.baize.roundLabel.text = string.format('Round %d of %d', self.round, #roundHandSizes)
 		self.baize.roundProgressLabel.text = string.format('Bot %d, Ape %d',
 			self.botRoundsWon,
 			self.apeRoundsWon
 		)
-		self.baize.botScoreLabel.text = string.format('%d', self.botScoreThisRound)
-		self.baize.apeScoreLabel.text = string.format('%d', self.apeScoreThisRound)
+		self.baize.handLabel.text =  string.format('Hand %d', self.hand)
+		self.baize.botScoreLabel.text = string.format('Bot %d', self.botScoreThisRound)
+		self.baize.apeScoreLabel.text = string.format('Ape %d', self.apeScoreThisRound)
 
 		self.baize.botSelLabel.state = 'hidden'
 

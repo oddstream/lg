@@ -6,7 +6,6 @@ local Button = require 'ui_button'
 local Label = require 'ui_label'
 local Flash = require 'ui_flash'
 local Fly = require 'ui_fly'
-local Titlebar = require 'ui_titlebar'
 local Scene = require 'scene'
 local Pile = require 'pile'
 local Stock = require 'stock'
@@ -27,14 +26,17 @@ require 'colors'
 ---@class (exact) Baize
 ---@field __index Baize
 ---@field __tostring function
----@field titleRect Rect
 ---@field cardRect Rect
 ---@field stroke table
----@field labels Label[]
+---@field allLabels Label[]
+---@field leftLabels Label[]
 ---@field buttons Button[]
 ---@field autoSelectButton Widget
 ---@field playButton Widget
 ---@field cashoutButton Widget
+---@field roundLabel Label
+---@field roundProgressLabel Label
+---@field handLabel Label
 ---@field botSelLabel Label
 ---@field botScoreLabel Label
 ---@field apeSelLabel Label
@@ -120,16 +122,26 @@ function Baize.new(packs)
     })
 	table.insert(o.buttons, o.cashoutButton)
 
-	o.titlebar = Titlebar.new({})
+	o.roundLabel =  Label.new({
+		backColor = 'Black',
+		foreColor = 'Ivory',
+		state = 'active',
+	})
 	o.roundProgressLabel = Label.new({
 		backColor = 'Black',
 		foreColor = 'Ivory',
 		state = 'active',
 	})
 
+	o.handLabel = Label.new({
+		backColor = 'DarkGreen',
+		foreColor = 'Ivory',
+		state = 'active',
+	})
+
 	o.botScoreLabel = Label.new({
 		backColor = 'DarkGreen',
-		foreColor = 'CornflowerBlue',
+		foreColor = 'Ivory',
 		state = 'active',
 	})
 	o.botSelLabel = Label.new({
@@ -145,13 +157,23 @@ function Baize.new(packs)
 	})
 	o.apeSelLabel = Label.new({
 		-- backColor = 'DarkGreen',
+		-- backColor = 'Black',
 		foreColor = 'Ivory',
 		state = 'active',
 	})
-	o.labels = {
+	o.allLabels = {
+		o.roundLabel,
 		o.roundProgressLabel,
+		o.handLabel,
 		o.botScoreLabel,o.botSelLabel,
 		o.apeScoreLabel,o.apeSelLabel
+	}
+	o.leftLabels = {
+		o.roundLabel,
+		o.roundProgressLabel,
+		o.handLabel,
+		o.botScoreLabel,
+		o.apeScoreLabel,
 	}
 
 	setmetatable(o, Baize)
@@ -476,8 +498,7 @@ function Baize:resize(w, h)
 	-- log.info("Baize resized to: " .. w .. "x" .. h)
 	self.backgroundCanvas = nil	-- regenerate this at next draw()
 
-	self.titleRect = {x=0, y=0, width=w, height=_G.SETTINGS.cardWidth / 2}
-	self.cardRect = {x=0, y=self.titleRect.height, width=w, height=h - self.titleRect.height}
+	self.cardRect = {x=0, y=0, width=w, height=h}
 	_G.UI_FONT = love.graphics.newFont(_G.ORD_FONT, _G.SETTINGS.cardWidth / 4)
 
 	for _, p in ipairs(self.allPiles) do
@@ -513,21 +534,21 @@ function Baize:resize(w, h)
 		self.playButton.y - (self.autoSelectButton.radius * 2) - (self.autoSelectButton.radius / 2)
 	)
 
-	self.titlebar:resize(w, h)
-	self.titlebar:setPosition(self.titleRect.x, self.titleRect.y)
+	for _, l in ipairs(self.allLabels) do
+		l:resize(w, h)
+	end
+	local y = self.cardRect.y
+	for _, l in ipairs(self.leftLabels) do
+		l:setPosition(self.cardRect.x, y)
+		y = y + l.height
+	end
 
-    self.roundProgressLabel:resize(w, h)
-
-	self.botScoreLabel:resize(w, h)
-	self.botSelLabel:resize(w, h)
 	local hx, hy, hw, hh = self.botHand:getRect()
-	self.botScoreLabel:setPosition(hx + hw, hy)
+	-- self.botScoreLabel:setPosition(hx + hw, hy)
 	self.botSelLabel:setPosition(hx + (hw/2) - (self.botSelLabel.width/2), hy + hh)
 
-	self.apeScoreLabel:resize(w, h)
-	self.apeSelLabel:resize(w, h)
 	hx, hy, hw, hh = self.apeHand:getRect()
-	self.apeScoreLabel:setPosition(hx + hw, hy)
+	-- self.apeScoreLabel:setPosition(hx + hw, hy)
 	self.apeSelLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy + hh)
 end
 
@@ -613,11 +634,10 @@ function Baize:draw()
 		end
 	end
 
-	self.titlebar:draw()
 	for _, b in ipairs(self.buttons) do
 		b:draw()
 	end
-	for _, l in ipairs(self.labels) do
+	for _, l in ipairs(self.allLabels) do
 		l:draw()
 	end
 

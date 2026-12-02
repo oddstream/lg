@@ -161,6 +161,9 @@ function Hand:sort()
 	-- sort on decreasing ord then increasing suit
 	table.sort(self.cards,
 		function(a, b)
+			-- attempt to fix 2-pack swap cosmetics
+			-- (it didn't work)
+			-- if a.ord == b.ord and a.suit == b.suit then return false end
 			if a.ord == b.ord then
 				-- sorts into Unicode code point order Spade, Club, Heart, Diamond
 				return a.suit < b.suit
