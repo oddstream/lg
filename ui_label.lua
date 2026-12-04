@@ -16,7 +16,7 @@ function Label.new(o)
     o.height = o.height or _G.SETTINGS.cardWidth / 2
 	o.backColor = o.backColor or ''
     o.foreColor = o.foreColor or 'CornflowerBlue'
-	o.state = o.state or 'active'
+	o.state = o.state or 'enabled'
 	return setmetatable(o, Label)
 end
 

@@ -1,5 +1,7 @@
 -- jinn.lua
 
+-- The computing scientist’s main challenge is not to get confused by the complexities of his own making. — E. W. Dijkstra
+
 -- for a singleton pattern in Lua 5.1,
 -- a module is naturally singleton-like:
 -- require caches the module’s returned value in package.loaded
@@ -10,6 +12,8 @@ local poker = require 'poker with tie break'
 local Card  = require 'card'
 local Flash = require 'ui_flash'
 local Fly = require 'ui_fly'
+local Gameover = require 'gameover'
+local Util = require 'util'
 
 local roundHandSizes = {
 	{bot=6, ape=7},
@@ -32,6 +36,7 @@ local roundHandSizes = {
 ---@field apeRoundsWon integer
 ---@field botScoreThisRound integer
 ---@field apeScoreThisRound integer
+---@field botCardsDrawnThisHand integer
 ---@field new function
 ---@field isAllowed function
 ---@field canToggleSelect function
@@ -89,20 +94,22 @@ function Jinn:botHandChanged()
 		label.text = string.format('%s %d x %d = %d', hand.sel.type, hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
 	else
 		hand.sel = nil
-		label.text = '' -- '(no selection)'
+		label.text = ''
 	end
 
 	-- allowing bot cards to be visibly selected is too useful for ape
 	-- but might be useful later as a boon/buff/joker/bonus
-	-- for _, c in ipairs(hand.cards) do
-	-- 	c:unselect()
-	-- end
-	-- if hand.sel then
-	-- 	for _, cs in ipairs(hand.sel.cards) do
-	-- 		-- find cs in bot cards
-	-- 		for _, ch in pairs(hand.cards) do
-	-- 			if cs.ord == ch.ord and cs.suit == ch.suit then
-	-- 				ch:select()
+	-- if _G.SETTINGS.debug then
+	-- 	for _, c in ipairs(hand.cards) do
+	-- 		c:unselect()
+	-- 	end
+	-- 	if hand.sel then
+	-- 		for _, cs in ipairs(hand.sel.cards) do
+	-- 			-- find cs in bot cards
+	-- 			for _, ch in pairs(hand.cards) do
+	-- 				if cs.ord == ch.ord and cs.suit == ch.suit then
+	-- 					ch:select()
+	-- 				end
 	-- 			end
 	-- 		end
 	-- 	end
@@ -121,7 +128,7 @@ function Jinn:apeHandChanged()
 		label.text = string.format('%s %d x %d = %d', hand.sel.type, hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
 	else
 		hand.sel = nil
-		label.text = ''	-- '(no selection)'
+		label.text = ''
 	end
 	hand:fan()
 end
@@ -144,6 +151,9 @@ function Jinn:isAllowed(card, from, to)
 	return false
 end
 
+-- cannot toggle card select state
+-- if doing so would select more than 5 cards,
+-- or if jinn is in cashout state
 ---@param card Card
 ---@return boolean
 function Jinn:canToggleSelect(card)
@@ -155,6 +165,7 @@ function Jinn:canToggleSelect(card)
 			end
 		end
 		if n == 5 then
+			Flash.new('Cannot select more than 5 cards')
 			return false
 		end
 	end
@@ -216,9 +227,6 @@ function Jinn:play()
 	-- refan to show selected bot cards
 	self.baize.botHand:fan()
 
-	-- show what type of hand the bot has
-	self.baize.botSelLabel.state = 'active'
-
 	self.state = 'cashout'
 end
 
@@ -235,10 +243,7 @@ local function valueTotal(cards)
 end
 
 function Jinn:cashout()
-
-	-- ape has pressed the cashout button
-	self.baize.botSelLabel.state = 'hidden'
-
+	-- ape or bot has pressed the cashout button
 	assert(self.baize.botHand.sel)
 
 	local apeScore = 0
@@ -253,6 +258,7 @@ function Jinn:cashout()
 	local botScore = self.baize.botHand.sel.score
 	local botTotal = botValue * botScore
 
+--[[
 	if botTotal > apeTotal then
 		Flash.new(string.format('Bot wins hand %d to %d', botTotal, apeTotal))
 	elseif apeTotal > botTotal then
@@ -260,6 +266,7 @@ function Jinn:cashout()
 	else
 		Flash.new('Hand drawn')
 	end
+]]
 
 	self.botScoreThisRound = self.botScoreThisRound + botTotal
 	if botTotal > 0 then
@@ -321,8 +328,7 @@ function Jinn:cashout()
 		-- "Players alternate taking turns until one player ends the round by declaring the hand over (*knocking*),
 		-- or until only two cards remain in the stock pile,
 		-- in which case the round ends in a draw and no points are awarded."
-		-- TODO UI bling
-		Flash.new('Round ended')
+		-- Flash.new('Round ended')
 
 		-- no more hands possible, so this is the end of the round
 		if self.apeScoreThisRound > self.botScoreThisRound then
@@ -348,12 +354,13 @@ function Jinn:cashout()
 		else
 			self.state = 'apePlayOrDraw'
 		end
+		self.botCardsDrawnThisHand = 0
 	end
 end
 
 function Jinn:action()
 
-	if self.state == 'setup' then
+	if self.state == 'setup' --[[and self.baize:allCardsStatic()]] then
 		self.round = self.round + 1
 		self.hand = 1
 		self.botScoreThisRound = 0
@@ -365,52 +372,33 @@ function Jinn:action()
 		self:apeHandChanged()
 
 		self.baize.roundLabel.text = string.format('Round %d of %d', self.round, #roundHandSizes)
-		self.baize.roundProgressLabel.text = string.format('Bot %d, Ape %d',
-			self.botRoundsWon,
-			self.apeRoundsWon
-		)
+		self.baize.botRoundsWonLabel.text = string.format('Bot %d',self.botRoundsWon)
+		self.baize.apeRoundsWonLabel.text = string.format('Ape %d',self.apeRoundsWon)
+
 		self.baize.handLabel.text =  string.format('Hand %d', self.hand)
 		self.baize.botScoreLabel.text = string.format('Bot %d', self.botScoreThisRound)
 		self.baize.apeScoreLabel.text = string.format('Ape %d', self.apeScoreThisRound)
 
-		self.baize.botSelLabel.state = 'hidden'
-
 		self.baize.apeHand.sel = nil
-		self.baize.playButton.state = 'disabled'
-		self.baize.cashoutButton.state = 'hidden'
 
 		if self.hand % 2 == 0 then
 			self.state = 'botPlayOrDraw'
 		else
 			self.state = 'apePlayOrDraw'
 		end
+		self.botCardsDrawnThisHand = 0
+
 		Flash.new(string.format('Starting round %d', self.round))
 	elseif self.state == 'gameover' then
 		Flash.new('Game over')
-		-- TODO UI bling
-		if self.apeRoundsWon > self.botRoundsWon then
-			log.info('ape wins game')
-		elseif self.botRoundsWon > self.apeRoundsWon then
-			log.info('bot wins game')
-		else
-			log.info('game drawn')
-		end
-		-- TODO UI bling
-		PopScene()	-- pop Baize to go back to Menu TODO needs resize
+		-- log.trace('TransitionToScene(Gameover.new(self.apeRoundsWon, self.botRoundsWon))')
+		TransitionToScene(Gameover.new(self.apeRoundsWon, self.botRoundsWon))
 	elseif self.state == 'apePlayOrDraw' then
 		-- Flash.new('Draw a card or play a hand')
-		self.baize.autoSelectButton.state = 'active'
-		if self.baize.apeHand:numberSelected() > 0 then
-			self.baize.playButton.state = 'active'
-		else
-			self.baize.playButton.state = 'disabled'
-		end
-		self.baize.cashoutButton.state = 'hidden'
+		self.baize.reminderLabel.text = 'Draw a card or Play'
 	elseif self.state == 'apeDiscard' then
 		-- Flash.new('Discard a card')
-		self.baize.autoSelectButton.state = 'disabled'
-		self.baize.playButton.state = 'disabled'
-		self.baize.cashoutButton.state = 'hidden'
+		self.baize.reminderLabel.text = 'Discard a card'
 		-- waiting for player to discard, do nothing
 	elseif self.state == 'botPlayOrDraw' then
 		-- bot must play, or take a card from stock or discard
@@ -433,12 +421,12 @@ function Jinn:action()
 		-- and it plays immediately (ie without drawing and discarding)
 		-- then the ape won't have had time to select any cards
 		-- and so won't score anything
-		-- so, don't always let bot play if ape has nothing selected
-		if botTotal > 120 and botTotal > apeTotal and math.random() > 0.5 then
+		-- and it looks confusing
+		-- so we don't let the bot play until it has done a draw/discard
+		if self.botCardsDrawnThisHand > 0
+			and apeTotal >= 200
+			and botTotal > apeTotal then
 			self:play()
-		elseif #self.baize.stock.cards == 0 or #self.baize.discard.cards == 0 then
-			-- if stock or discard empty, bot can't have a fair turn
-			self.state = 'cashout'
 		else
 			-- move a card from stock or discard to botHand
 			-- create a copy of hand, add peeked stock card, test (cheat)
@@ -467,51 +455,47 @@ function Jinn:action()
 						self.baize.botHand:push(self.baize.discard:pop())
 						-- Flash.new('Bot draws from discard')
 					end
+					self.botCardsDrawnThisHand = self.botCardsDrawnThisHand + 1
 					self:botHandChanged()
 				end
 			end
 			self.state = 'botDiscard'
 		end
 	elseif self.state == 'botDiscard' then
-		---@type Card[]
-		local arr = self.baize.botHand:createCopy('all')
-		---@type PokerHandInfo
-		local info  = poker.handTypeEx(arr)
-		---@type number
-		local bestScore = info.value * info.score
+		assert(self.baize.botHand.sel)
 
-		---@type integer
-		local discardIndex = 1
-		for i = 1, #arr do
-			---@type Card[]
-			local arr2 = {}
-			for j = 1, #arr do
-				if i ~= j then
-					table.insert(arr2, arr[j])
+		-- discard the lowest (rightmost) card in full hand that isn't in sel
+		local function _existsIn(card, list)
+			for _, c in ipairs(list) do
+				if c.ord == card.ord and c.suit == card.suit then
+					return true
 				end
 			end
-			info = poker.handTypeEx(arr2)
-			local score2 = info.value * info.score
-			if score2 >= bestScore then
+			return false
+		end
+
+		local discardIndex = 0
+		for i = #self.baize.botHand.cards, 1, -1 do
+			local c = self.baize.botHand.cards[i]
+			if not _existsIn(c, self.baize.botHand.sel.cards) then
 				discardIndex = i
 				break
 			end
 		end
-		assert(self.baize.botHand.cards[discardIndex])
+		if discardIndex == 0 then
+			log.warn('bot cannot choose a card to discard')
+			discardIndex = #self.baize.botHand.cards
+		end
+
 		local c = self.baize.botHand:remove(discardIndex)
 		-- log.trace(c, c.ord, c.suit)
 		-- string.format() and string.concat don't like suit characters
 		-- Flash.new('Bot discards')
 		self.baize.discard:push(c)
 		self:botHandChanged()
-		self.baize.autoSelectButton.state = 'disabled'
-		self.baize.playButton.state = 'disabled'
-		self.baize.cashoutButton.state = 'hidden'
 		self.state = 'apePlayOrDraw'
 	elseif self.state == 'cashout' then
-		self.baize.autoSelectButton.state = 'disabled'
-		self.baize.playButton.state = 'hidden'
-		self.baize.cashoutButton.state = 'active'
+		-- er, do nothing
 	end
 
 end

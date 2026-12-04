@@ -1,5 +1,7 @@
 -- baize.lua
 
+-- “One of my most productive days was throwing away 1000 lines of code.” – Ken Thompson
+
 local log = require 'log'
 
 local Button = require 'ui_button'
@@ -31,16 +33,19 @@ require 'colors'
 ---@field allLabels Label[]
 ---@field leftLabels Label[]
 ---@field buttons Button[]
+---@field widgets Widget[]
 ---@field autoSelectButton Widget
 ---@field playButton Widget
 ---@field cashoutButton Widget
 ---@field roundLabel Label
----@field roundProgressLabel Label
+---@field botRoundsWonLabel Label
+---@field apeRoundsWonLabel Label
 ---@field handLabel Label
 ---@field botSelLabel Label
 ---@field botScoreLabel Label
 ---@field apeSelLabel Label
 ---@field apeScoreLabel Label
+---@field reminderLabel Label
 ---@field new function
 ---@field load function
 ---@field unload function
@@ -75,15 +80,15 @@ function Baize.new(packs)
 	-- log.info('Baize.new() created', #o.stock.cards, 'cards')
 	o.discard = Discard.new()
 
-	o.botHand = Hand.new(Card.flipDown)
-	o.apeHand = Hand.new(Card.flipUp)
+	o.botHand = Hand.new('bot')
+	o.apeHand = Hand.new('ape')
 
 	o.allPiles = { o.stock, o.discard, o.botHand, o.apeHand }
 
 	o.buttons = {}
 	if love.system.getOS() == 'Android' then
 		o.quitButton = Button.new({
-			state = 'active',
+			state = 'enabled',
 			text = 'X',
 			radiusFactor = 4,
 			backColor = 'CornflowerBlue',
@@ -93,88 +98,156 @@ function Baize.new(packs)
 		table.insert(o.buttons, o.quitButton)
 	end
 	o.autoSelectButton = Button.new({
-		state = 'active',
+		state = 'enabled',
 		text = 'Auto',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
 		foreColor = 'Ivory',
+		statemap = {
+			['setup']			= 'disabled',
+			['gameover']		= 'disabled',
+			['apePlayOrDraw']	= 'enabled',
+			['apeDiscard']		= 'enabled',
+			['botPlayOrDraw']	= 'enabled',
+			['botDiscard']		= 'enabled',
+			['cashout']			= 'disabled',
+		},
 		fn = function() o.jinn:autoSelect() end,
-    })
+	})
 	table.insert(o.buttons, o.autoSelectButton)
 
 	o.playButton = Button.new({
-		state = 'disabled',
+		state = 'enabled',
 		text = 'Play',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
 		foreColor = 'Ivory',
-		fn = function() o.jinn:play() end,
-    })
+		statemap = {
+			['setup']			= 'disabled',
+			['gameover']		= 'hidden',
+			['apePlayOrDraw']	= 'enabled',
+			['apeDiscard']		= 'disabled',
+			['botPlayOrDraw']	= 'disabled',
+			['botDiscard']		= 'disabled',
+			['cashout']			= 'hidden',
+		},
+		fn = function()
+			if o.apeHand.sel == nil then
+				Flash.new('Select some cards then Play')
+			else
+				o.jinn:play()
+			end
+		end
+	})
 	table.insert(o.buttons, o.playButton)
 
 	o.cashoutButton = Button.new({
-		state = 'disabled',
+		state = 'hidden',
 		text = 'Cash Out',
 		radiusFactor = 2,
 		backColor = 'Gold',
 		foreColor = 'Black',
+		statemap = {
+			['setup']			= 'hidden',
+			['gameover']		= 'hidden',
+			['apePlayOrDraw']	= 'hidden',
+			['apeDiscard']		= 'hidden',
+			['botPlayOrDraw']	= 'hidden',
+			['botDiscard']		= 'hidden',
+			['cashout']			= 'enabled',
+		},
 		fn = function() o.jinn:cashout() end,
-    })
+	})
 	table.insert(o.buttons, o.cashoutButton)
 
 	o.roundLabel =  Label.new({
 		backColor = 'Black',
 		foreColor = 'Ivory',
-		state = 'active',
+		state = 'enabled',
 	})
-	o.roundProgressLabel = Label.new({
+	o.botRoundsWonLabel = Label.new({
 		backColor = 'Black',
 		foreColor = 'Ivory',
-		state = 'active',
+		state = 'enabled',
+	})
+	o.apeRoundsWonLabel = Label.new({
+		backColor = 'Black',
+		foreColor = 'Ivory',
+		state = 'enabled',
 	})
 
 	o.handLabel = Label.new({
 		backColor = 'DarkGreen',
 		foreColor = 'Ivory',
-		state = 'active',
+		state = 'enabled',
 	})
 
 	o.botScoreLabel = Label.new({
 		backColor = 'DarkGreen',
 		foreColor = 'Ivory',
-		state = 'active',
+		state = 'enabled',
 	})
 	o.botSelLabel = Label.new({
 		-- backColor = 'DarkGreen',
 		foreColor = 'Ivory',
-		state = 'active',
+		state = 'enabled',
+		statemap = {
+			['setup']			= 'hidden',
+			['gameover']		= 'hidden',
+			['apePlayOrDraw']	= 'hidden',
+			['apeDiscard']		= 'hidden',
+			['botPlayOrDraw']	= 'hidden',
+			['botDiscard']		= 'hidden',
+			['cashout']			= 'enabled',
+		},
 	})
 
 	o.apeScoreLabel = Label.new({
 		backColor = 'DarkGreen',
 		foreColor = 'Ivory',
-		state = 'active',
+		state = 'enabled',
 	})
 	o.apeSelLabel = Label.new({
 		-- backColor = 'DarkGreen',
 		-- backColor = 'Black',
 		foreColor = 'Ivory',
-		state = 'active',
+		state = 'enabled',
+	})
+	o.reminderLabel = Label.new({
+		-- backColor = 'DarkGreen',
+		foreColor = 'Ivory',
+		state = 'enabled',
+		statemap = {
+			['setup']			= 'hidden',
+			['gameover']		= 'hidden',
+			['apePlayOrDraw']	= 'enabled',
+			['apeDiscard']		= 'enabled',
+			['botPlayOrDraw']	= 'hidden',
+			['botDiscard']		= 'hidden',
+			['cashout']			= 'hidden',
+		},
 	})
 	o.allLabels = {
-		o.roundLabel,
-		o.roundProgressLabel,
+		o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
 		o.handLabel,
 		o.botScoreLabel,o.botSelLabel,
-		o.apeScoreLabel,o.apeSelLabel
+		o.apeScoreLabel,o.apeSelLabel,
+		o.reminderLabel
 	}
 	o.leftLabels = {
-		o.roundLabel,
-		o.roundProgressLabel,
+		o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
 		o.handLabel,
 		o.botScoreLabel,
 		o.apeScoreLabel,
 	}
+
+	o.widgets = {}
+	for _, w in ipairs(o.buttons) do
+		o.widgets[#o.widgets + 1] = w
+	end
+	for _, w in ipairs(o.allLabels) do
+		o.widgets[#o.widgets + 1] = w
+	end
 
 	setmetatable(o, Baize)
 
@@ -330,7 +403,7 @@ function Baize:mousePressed(x, y, button, istouch, presses)
 		local widget = self:findWidgetAt(x, y)
 		if widget then
 			-- log.info('widget mousePressed', widget.state)
-			if widget.state == 'active' then
+			if widget.state == 'enabled' then
 				self.stroke = {
 					init = {x = x, y = y},
 					object = widget,
@@ -359,7 +432,7 @@ function Baize:mouseMoved(x, y, dx, dy, istouch)
 		local card = self.stroke.object
 		card:dragBy(dx2, dy2)
 	end
-	-- we don't drag buttons/widgets, so no action required
+	-- we don't drag widgets, so no action required
 end
 
 ---@param x number
@@ -440,7 +513,7 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
 				end
 			elseif card.owner == self.apeHand then
 				-- no longer tap to move card to discard; ape has to drag it (sorry)
-                card:stopDrag()
+				card:stopDrag()
 				if self.jinn:canToggleSelect(card) then
 					card:toggleSelect()
 					self.jinn:notifyCardTapped(card)
@@ -458,7 +531,7 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
 				widget.fn()
 			end
 		end
-		widget.state = 'active'
+		widget.state = 'enabled'
 	end
 	self.stroke = nil
 end
@@ -481,7 +554,7 @@ end
 
 ---@param key string
 function Baize:keyPressed(key)
-	if key == 'escape' then
+	if key == 'escape' or key == 'backspace' then
 		PopScene()	-- pop Baize to go back to Menu
 	elseif key == 'a' then
 		self.jinn:autoSelect()
@@ -550,6 +623,8 @@ function Baize:resize(w, h)
 	hx, hy, hw, hh = self.apeHand:getRect()
 	-- self.apeScoreLabel:setPosition(hx + hw, hy)
 	self.apeSelLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy + hh)
+
+	self.reminderLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy - hh / 2)
 end
 
 ---@return boolean
@@ -580,6 +655,18 @@ function Baize:update(dt_seconds)
 		self.jinn:action()
 		self.elapsed = 0.0
 	end
+
+	for _, wgt in ipairs(self.widgets) do
+		if wgt.statemap and wgt.statemap[self.jinn.state] then
+			local wsm = wgt.statemap[self.jinn.state]
+			if type(wsm) == 'string' then
+				wgt.state = wsm
+			elseif type(wsm) == 'function' then
+				wgt.state = wsm()
+			end
+		end
+	end
+
 	Fly.update(dt_seconds)
 	Flash.update(dt_seconds)
 end
@@ -648,7 +735,6 @@ function Baize:draw()
 	if _G.SETTINGS.debug then
 		love.graphics.setFont(_G.UI_FONT)
 		Util.setColor('Ivory')
-
 		if self.botHand.sel and self.botHand.sel.type then
 			local rx, ry, rw, rh = self.botHand:getRect()
 			local gap = _G.SETTINGS.cardHeight / 3
@@ -661,7 +747,8 @@ function Baize:draw()
 			Util.printCentered(self.apeHand.sel.type,
 				rx, ry - gap, rw, _G.UI_FONT:getLineHeight())
 		end
-		love.graphics.print(self.jinn.state, 0, 0)
+		local w, h = love.window.getMode()
+		Util.printCentered(self.jinn.state, 0, 0, w/2, h)
 	end
 ]]
 end

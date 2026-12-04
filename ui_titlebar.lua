@@ -16,7 +16,7 @@ function Titlebar.new(o)
     o.height = o.height or _G.SETTINGS.cardWidth / 2
 	o.backColor = o.backColor or 'Black'
     o.foreColor = o.foreColor or 'Ivory'
-	o.state = o.state or 'active'
+	o.state = o.state or 'enabled'
 	return setmetatable(o, Titlebar)
 end
 

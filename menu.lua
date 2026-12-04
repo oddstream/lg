@@ -18,23 +18,23 @@ function Menu.new()
 
 	o.backgroundCanvas = nil
 	o.playButton1 = Button.new({
-		state = 'active',
-		text = '1',
+		state = 'enabled',
+		text = 'One',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
 		foreColor = 'Ivory',
 		fn = function() TransitionToScene(Baize.new(1)) end
 	})
 	o.playButton2 = Button.new({
-		state = 'active',
-		text = '2',
+		state = 'enabled',
+		text = 'Two',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
 		foreColor = 'Ivory',
 		fn = function() TransitionToScene(Baize.new(2)) end
 	})
 	o.quitButton = Button.new({
-		state = 'active',
+		state = 'enabled',
 		text = 'Quit',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
@@ -100,7 +100,7 @@ function Menu:mouseReleased(x, y, button, istouch, presses)
 		if self.pressedButton == self:findWidgetAt(x,y) then
 			self.pressedButton.fn()
 		end
-		self.pressedButton.state = 'active'
+		self.pressedButton.state = 'enabled'
 		self.pressedButton = nil
 	end
 end
@@ -122,7 +122,7 @@ end
 function Menu:draw()
 	-- create gradient canvas here so that it is recreated on resize
 	if self.backgroundCanvas == nil then
-		self.backgroundCanvas = Util.createGradientCanvas(_G.COLORS.MidnightBlue)
+		self.backgroundCanvas = Util.createGradientCanvas(_G.COLORS.DarkGreen)
 	end
 	love.graphics.draw(self.backgroundCanvas, 0, 0)
 
@@ -134,6 +134,17 @@ function Menu:draw()
 	for _, b in ipairs(self.buttons) do
 		b:draw()
 	end
+
+	if _G.SETTINGS.debug then
+		local w, h = love.graphics.getDimensions()
+		local sx, sy, sw, sh = love.window.getSafeArea( )
+		local scale = love.window.getDPIScale( )
+		love.graphics.print(string.format('dimensions %d %d', w, h), 100, 100)
+		love.graphics.rectangle('line', sx, sy, sw, sh)
+		love.graphics.print(string.format('safe area %d %d %d %d', sx, sy, sw, sh), 100, 200)
+		love.graphics.print(string.format('scale %d', scale), 100, 300)
+	end
+
 end
 
 return Menu

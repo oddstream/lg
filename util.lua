@@ -126,7 +126,14 @@ function Util.createGradientCanvas(color)
 end
 
 ---@param colorName string
+---@return boolean
+function Util.isColor(colorName)
+	return colorName and _G.COLORS[colorName]
+end
+
+---@param colorName string
 function Util.setColor(colorName)
+	assert(Util.isColor(colorName))
 	love.graphics.setColor(love.math.colorFromBytes(unpack(_G.COLORS[colorName])))
 end
 
@@ -162,6 +169,22 @@ function Util.printCentered(text, x, y, w, h)
 	love.graphics.print(text,
 		x + w/2 - tw/2,
 		y + h/2 - th/2)
+end
+
+---@param c Card
+---@return string
+function Util.card(c)
+	return _G.ORD2STRING[c.ord] .. c.suit
+end
+
+---@param cards Card[]
+---@return string
+function Util.cards(cards)
+	local str = ''
+	for _, c in ipairs(cards) do
+		str = str .. Util.card(c)
+	end
+	return str
 end
 
 return Util

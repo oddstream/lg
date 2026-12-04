@@ -53,6 +53,7 @@ function Button:draw()
 	else
 		backColor = self.backColor
 	end
+
 	Util.setColor(backColor)
 	love.graphics.circle('fill', x, y, self.radius)
 	love.graphics.setLineWidth(1)
@@ -63,10 +64,10 @@ function Button:draw()
 		love.graphics.setFont(_G.UI_FONT)
 		
 		local foreColor
-		if not self.foreColor then
-			foreColor = 'UiForeground'
-		else
+		if Util.isColor(self.foreColor) then
 			foreColor = self.foreColor
+		else
+			foreColor = 'UiForeground'
 		end
 		Util.setColor(foreColor)
 		-- center the text in the circle

@@ -3,9 +3,10 @@
 
 function love.conf(t)
 	t.identity = 'ginpoker' -- name of the save directory
-	t.window.width = 1280	-- same as U11 tablet
-	t.window.height = 800	-- same as U11 tablet
-	t.window.title = 'LÕVE Gin Poker'
+	t.window.width = 1137	-- same as U11 tablet
+	t.window.height = 639	-- same as U11 tablet
+	t.window.title = 'LÕVE Gin Rummy Poker'
+	-- t.window.icon = ''		-- doesn't seem to work on Linux, GNOME 48
 
 	-- The highdpi window flag must be enabled to use the full pixel density of a Retina screen on Mac OS X and iOS.
 	-- The flag currently does nothing on Windows and Linux, and on Android it is effectively always enabled.

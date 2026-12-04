@@ -13,6 +13,7 @@ local Util = require 'util'
 ---@field size integer
 ---@field sel PokerHandInfo
 ---@field new function
+---@field type string 'bot'|'ape'
 ---@field flipFunc function
 ---@field setPosition function
 ---@field cardDragged function(c:Card)
@@ -34,13 +35,18 @@ function Hand:__tostring()
 	return string.format('hand(%d)', #self.cards)
 end
 
----@param flipFunc function
+---@param type string 'bot'|'ape'
 ---@return Hand
-function Hand.new(flipFunc)
+function Hand.new(type)
 	---@class (exact) Hand: Pile
 	local o = Pile.new()
-	o.flipFunc = flipFunc
-	o.size = 5
+	o.type = type
+	if type == 'bot' then
+		o.flipFunc = Card.flipDown
+	else
+		o.flipFunc = Card.flipUp
+	end
+	o.size = 7
 	return setmetatable(o, Hand)
 end
 
@@ -132,7 +138,7 @@ function Hand:layout(r)
 	end
 	self.x = r.x + (r.width / 2) - (self:getWidth() / 2)
 	local gap = _G.SETTINGS.cardHeight / 2	-- label height
-	if self.flipFunc == Card.flipDown then	-- TODO ugly code smell
+	if self.type == 'bot' then	-- TODO ugly code smell
 		self.y = r.y + gap
 	else
 		self.y = r.y + r.height - _G.SETTINGS.cardHeight - gap

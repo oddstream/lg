@@ -5,7 +5,7 @@ local Util = require 'util'
 ---@class Widget
 ---@field __index Widget
 ---@field new function
----@field state string 'active'|'hidden'|'pressed'|'disabled'
+---@field state string 'enabled'|'disabled'|'hidden'|'pressed'
 ---@field fn function
 ---@field x number
 ---@field y number
@@ -14,6 +14,7 @@ local Util = require 'util'
 ---@field text string
 ---@field foreColor string
 ---@field backColor string
+---@field statemap table
 ---@field getPosition function
 ---@field setPosition function
 ---@field getRect function

@@ -3,6 +3,7 @@
 require 'settings'
 local log = require 'log'
 require 'cardfactory'
+local Util = require 'util'
 
 local scenes = require 'scenes'
 local splash = require 'splash'
@@ -61,6 +62,21 @@ function PopScene()
 	stage:pop()
 end
 
+---@return love.ImageData
+local function createWindowIcon()
+	local size = 32	-- small size let the OS fuzz it up
+	local heart = '♥'
+	local canvas = love.graphics.newCanvas(size, size)
+	love.graphics.setCanvas(canvas)	-- direct drawing operations to the canvas
+	Util.setColor('HotPink')
+	local fnt = love.graphics.newFont(_G.SUIT_FONT, size)
+	love.graphics.setFont(fnt)
+	local w, h = fnt:getWidth(heart), fnt:getHeight()
+	love.graphics.print(heart, size/2 - w/2, size/2 - h/2)
+	love.graphics.setCanvas()	-- reset render target to the screen
+	return canvas:newImageData()
+end
+
 ---@param args table
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.load(args)
@@ -68,6 +84,8 @@ function love.load(args)
 	-- print(love.filesystem.getUserDirectory())	-- /home/gilbert/
 	-- print(love.filesystem.getIdentity())		-- ginpoker
 	-- print(love.system.getOS())					-- Linux
+
+	-- love.window.setIcon(createWindowIcon())	-- no effect on Linux, GNOME 48
 
 	stage = scenes.new()
 
@@ -114,6 +132,7 @@ end
 ---@param key string
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.keypressed(key)
+	-- print('keypressed', key)
 	stage:keyPressed(key)
 end
 

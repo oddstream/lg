@@ -61,8 +61,8 @@ function Fly.update(dt_seconds)
 		for _, f in ipairs(list) do
 			if not _nearEnough(f) then
 				local t = (love.timer.getTime() - f.startTime) / (5.0)
-				f.pos.x = Util.smootherstep(f.pos.x, f.dst.x, t)
-				f.pos.y = Util.smootherstep(f.pos.y, f.dst.y, t)
+				f.pos.x = Util.smoothstep(f.pos.x, f.dst.x, t)
+				f.pos.y = Util.smoothstep(f.pos.y, f.dst.y, t)
 			else
 				f.pos.x = f.dst.x
 				f.pos.y = f.dst.y
