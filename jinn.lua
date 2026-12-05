@@ -25,6 +25,17 @@ local roundHandSizes = {
 	{bot=8, ape=7},
 }
 
+local stateMessages = {
+	['setup'] = 'Setup',
+	['recall'] = 'Recall cards to stock',
+	['apePlayOrDraw'] = 'Draw a card or Play',
+	['apeDiscard'] = 'Discard a card',
+	['botPlayOrDraw'] = '',
+	['botDiscard'] = '',
+	['cashout'] = 'Cashout',
+	['gameover'] = 'Game Over',
+}
+
 ---@class (exact) Jinn
 ---@field __index Jinn
 ---@field __tostring function
@@ -159,7 +170,6 @@ end
 
 -- cannot toggle card select state
 -- if doing so would select more than 5 cards,
--- or if jinn is in cashout state
 ---@param card Card
 ---@return boolean
 function Jinn:canToggleSelect(card)
@@ -174,9 +184,6 @@ function Jinn:canToggleSelect(card)
 			Flash.new('Cannot select more than 5 cards')
 			return false
 		end
-	end
-	if self.state == 'cashout' then
-		return false
 	end
 	return true
 end
@@ -213,8 +220,6 @@ function Jinn:play()
 	-- show bot cards and hand type
 	-- goto cashout state
 	assert(self.baize.botHand.sel)
-
-	self.baize.reminderLabel.text = ''
 
 	for _, c in ipairs(self.baize.botHand.cards) do
 		c:flipUp()
@@ -384,6 +389,8 @@ end
 
 function Jinn:action()
 
+	self.baize.stateLabel.text = stateMessages[self.state]
+
 	if self.state == 'setup' then
 		self.round = self.round + 1
 		self.hand = 1
@@ -421,15 +428,13 @@ function Jinn:action()
 		-- log.trace('TransitionToScene(Gameover.new(self.apeRoundsWon, self.botRoundsWon))')
 		TransitionToScene(Gameover.new(self.apeRoundsWon, self.botRoundsWon))
 	elseif self.state == 'apePlayOrDraw' then
-		self.baize.reminderLabel.text = 'Draw a card or Play'
+		-- waiting for player, do nothing
 	elseif self.state == 'apeDiscard' then
-		self.baize.reminderLabel.text = 'Discard a card'
 		-- waiting for player to discard, do nothing
 	elseif self.state == 'botPlayOrDraw' then
 		-- bot must play, or take a card from stock or discard
 
 		assert(self.baize.botHand.sel)
-		self.baize.reminderLabel.text = ''
 
 		local botTotal = self.baize.botHand.sel.value * self.baize.botHand.sel.score
 
@@ -490,7 +495,6 @@ function Jinn:action()
 		end
 	elseif self.state == 'botDiscard' then
 		assert(self.baize.botHand.sel)
-		self.baize.reminderLabel.text = ''
 
 		-- discard the lowest (rightmost) card in full hand that isn't in sel
 		local function _existsIn(card, list)
@@ -525,6 +529,8 @@ function Jinn:action()
 	elseif self.state == 'cashout' then
 		-- er, do nothing
 	end
+
+	self.baize.stateLabel.text = stateMessages[self.state]
 
 end
 

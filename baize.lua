@@ -45,7 +45,7 @@ require 'colors'
 ---@field botScoreLabel Label
 ---@field apeSelLabel Label
 ---@field apeScoreLabel Label
----@field reminderLabel Label
+---@field stateLabel Label
 ---@field new function
 ---@field load function
 ---@field unload function
@@ -110,7 +110,7 @@ function Baize.new(packs)
 			['apeDiscard']		= 'enabled',
 			['botPlayOrDraw']	= 'enabled',
 			['botDiscard']		= 'enabled',
-			['cashout']			= 'disabled',
+			['cashout']			= 'enabled',
 		},
 		fn = function() o.jinn:autoSelect() end,
 	})
@@ -213,18 +213,26 @@ function Baize.new(packs)
 		foreColor = 'Ivory',
 		state = 'enabled',
 	})
-	o.reminderLabel = Label.new({
+	o.stateLabel = Label.new({
 		-- backColor = 'DarkGreen',
 		foreColor = 'Ivory',
 		state = 'enabled',
 		statemap = {
 			['setup']			= 'hidden',
-			['gameover']		= 'hidden',
+			['gameover']			= 'hidden',
 			['apePlayOrDraw']	= 'enabled',
 			['apeDiscard']		= 'enabled',
 			['botPlayOrDraw']	= 'hidden',
 			['botDiscard']		= 'hidden',
 			['cashout']			= 'hidden',
+			-- ['setup']			= 'enabled',
+			-- ['gameover']		= 'enabled',
+			-- ['apePlayOrDraw']	= 'enabled',
+			-- ['apeDiscard']		= 'enabled',
+			-- ['botPlayOrDraw']	= 'enabled',
+			-- ['botDiscard']		= 'enabled',
+			-- ['cashout']			= 'enabled',
+
 		},
 	})
 	o.allLabels = {
@@ -232,7 +240,7 @@ function Baize.new(packs)
 		o.handLabel,
 		o.botScoreLabel,o.botSelLabel,
 		o.apeScoreLabel,o.apeSelLabel,
-		o.reminderLabel
+		o.stateLabel
 	}
 	o.leftLabels = {
 		o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
@@ -635,7 +643,7 @@ function Baize:resize(w, h)
 	-- self.apeScoreLabel:setPosition(hx + hw, hy)
 	self.apeSelLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy + hh)
 
-	self.reminderLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy - hh / 2)
+	self.stateLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy - hh / 2)
 end
 
 ---@return boolean
@@ -664,7 +672,7 @@ function Baize:update(dt_seconds)
 	end
 
 	self.elapsed = self.elapsed + dt_seconds
-	if self.elapsed > 1.0 then
+	if self.elapsed > 2.0 then
 		self.jinn:action()
 		self.elapsed = 0.0
 	end
