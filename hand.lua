@@ -55,13 +55,11 @@ function Hand:push(c)
 	self.flipFunc(c)
 	-- send this card to Pile.push, which will set the owner to this hand
 	Pile.push(self, c)
-	-- log.trace("Hand:push()", self, c, c.owner)
 end
 
 ---@param c Card, has been dragged to a new x,y position in this hand
 function Hand:cardDragged(c)
 	assert(Card.isCard(c))
-	log.trace("cardDragged()", c, c.x, c.y)
 
 	local function isSorted()
 		for i = 2, #self.cards do
@@ -88,8 +86,6 @@ function Hand:cardDragged(c)
 	end
 	table.insert(self.cards, i, c)
 	c.owner = self
-	-- log.info('inserted', c, 'at', i)
-	-- assert(isSorted())
 	self:fan()
 end
 
@@ -113,8 +109,6 @@ function Hand:insertCard(c)
 	c:flipUp()
 	table.insert(self.cards, i, c)
 	c.owner = self
-	-- log.info('inserted', c, 'at', i)
-	-- self:sort()
 end
 
 ---@return number
@@ -137,7 +131,7 @@ function Hand:layout(r)
 		return
 	end
 	self.x = r.x + (r.width / 2) - (self:getWidth() / 2)
-	local gap = _G.SETTINGS.cardHeight / 2	-- label height
+	local gap = _G.SETTINGS.cardHeight / 3	-- label height
 	if self.type == 'bot' then	-- TODO ugly code smell
 		self.y = r.y + gap
 	else

@@ -26,7 +26,7 @@ _G.SETTINGS = {
 }
 
 _G.SETTINGS.resize = function(ww, wh)
-	_G.SETTINGS.cardHeight = wh / 6
+	_G.SETTINGS.cardHeight = wh / 5
 	_G.SETTINGS.cardWidth = _G.SETTINGS.cardHeight / _G.SETTINGS.cardRatioPortrait
 	-- _G.SETTINGS.cardWidth = ww / 14
 	-- _G.SETTINGS.cardHeight = _G.SETTINGS.cardWidth * _G.SETTINGS.cardRatioPortrait

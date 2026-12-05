@@ -16,11 +16,11 @@ local Gameover = require 'gameover'
 local Util = require 'util'
 
 local roundHandSizes = {
-	{bot=6, ape=7},
+	{bot=7, ape=8},
+	{bot=7, ape=8},
 	{bot=7, ape=7},
 	{bot=7, ape=7},
 	{bot=7, ape=7},
-	{bot=8, ape=7},
 	{bot=8, ape=7},
 	{bot=8, ape=7},
 }
@@ -29,7 +29,7 @@ local roundHandSizes = {
 ---@field __index Jinn
 ---@field __tostring function
 ---@field baize table
----@field state string 'setup'|'apePlayOrDraw'|'apeDiscard'|'botPlayOrDraw'|'botDiscard'|'cashout'|'gameover'
+---@field state 'setup'|'recall'|'apePlayOrDraw'|'apeDiscard'|'botPlayOrDraw'|'botDiscard'|'cashout'|'gameover'
 ---@field round integer
 ---@field hand integer
 ---@field botRoundsWon integer
@@ -38,6 +38,7 @@ local roundHandSizes = {
 ---@field apeScoreThisRound integer
 ---@field botCardsDrawnThisHand integer
 ---@field new function
+---@field setState function
 ---@field isAllowed function
 ---@field canToggleSelect function
 ---@field notifyCardMove function
@@ -63,6 +64,11 @@ function Jinn.new(baize)
 		apeRoundsWon = 0,
 	}
 	return setmetatable(o, Jinn)
+end
+
+---@param state 'setup'|'recall'|'apePlayOrDraw'|'apeDiscard'|'botPlayOrDraw'|'botDiscard'|'cashout'|'gameover'
+function Jinn:setState(state)
+	self.state = state
 end
 
 function Jinn:autoSelect()
@@ -191,7 +197,7 @@ function Jinn:notifyCardMove(card, from, to)
 		and to == self.baize.discard
 	then
 		self:apeHandChanged()
-		self.state = 'botPlayOrDraw'
+		self:setState 'botPlayOrDraw'
 	end
 end
 
@@ -207,6 +213,8 @@ function Jinn:play()
 	-- show bot cards and hand type
 	-- goto cashout state
 	assert(self.baize.botHand.sel)
+
+	self.baize.reminderLabel.text = ''
 
 	for _, c in ipairs(self.baize.botHand.cards) do
 		c:flipUp()
@@ -227,7 +235,7 @@ function Jinn:play()
 	-- refan to show selected bot cards
 	self.baize.botHand:fan()
 
-	self.state = 'cashout'
+	self:setState 'cashout'
 end
 
 ---@param cards Card[]
@@ -323,36 +331,52 @@ function Jinn:cashout()
 	end
 	self:apeHandChanged()
 
-	if #self.baize.stock.cards <= 2 then
+	if #self.baize.stock.cards == 0 then
 		-- from the Wikipedia Gin Rummy rules:
 		-- "Players alternate taking turns until one player ends the round by declaring the hand over (*knocking*),
 		-- or until only two cards remain in the stock pile,
 		-- in which case the round ends in a draw and no points are awarded."
-		-- Flash.new('Round ended')
 
-		-- no more hands possible, so this is the end of the round
-		if self.apeScoreThisRound > self.botScoreThisRound then
-			Flash.new(string.format('Ape wins round %d to %d', self.apeScoreThisRound, self.botScoreThisRound))
-			self.apeRoundsWon = self.apeRoundsWon + 1
-		elseif self.botScoreThisRound > self.apeScoreThisRound then
+		-- currently, we finish round when the stock is empty after cashout
+		-- tried the #stock.cards <= 2 rule, but it ended the round sort of unexpectedly
+		-- principle of least astonishment applies
+
+		if self.botScoreThisRound > self.apeScoreThisRound then
 			Flash.new(string.format('Bot wins round %d to %d', self.botScoreThisRound, self.apeScoreThisRound))
 			self.botRoundsWon = self.botRoundsWon + 1
+			Fly.new(self.baize.botSelLabel,
+				self.baize.botRoundsWonLabel,
+				'+1',
+				function()
+					self.baize.botRoundsWonLabel.text = string.format('Bot %d', self.botRoundsWon)
+				end
+			)
+		elseif self.apeScoreThisRound > self.botScoreThisRound then
+			Flash.new(string.format('Ape wins round %d to %d', self.apeScoreThisRound, self.botScoreThisRound))
+			self.apeRoundsWon = self.apeRoundsWon + 1
+			Fly.new(self.baize.apeSelLabel,
+				self.baize.apeRoundsWonLabel,
+				'+1',
+				function()
+					self.baize.apeRoundsWonLabel.text = string.format('Ape %d', self.apeRoundsWon)
+				end
+			)
 		else
 			Flash.new('Round drawn')
 		end
 		if #roundHandSizes == self.round then
-			self.state = 'gameover'
+			self:setState 'gameover'
 		else
-			self.state = 'setup'
+			self:setState 'recall'
 		end
 	else
 		-- hand not finished (by stock exhaustion), go do another one
 		self.hand = self.hand + 1
 		self.baize.handLabel.text =  string.format('Hand %d', self.hand)
 		if self.hand % 2 == 0 then
-			self.state = 'botPlayOrDraw'
+			self:setState 'botPlayOrDraw'
 		else
-			self.state = 'apePlayOrDraw'
+			self:setState 'apePlayOrDraw'
 		end
 		self.botCardsDrawnThisHand = 0
 	end
@@ -360,7 +384,7 @@ end
 
 function Jinn:action()
 
-	if self.state == 'setup' --[[and self.baize:allCardsStatic()]] then
+	if self.state == 'setup' then
 		self.round = self.round + 1
 		self.hand = 1
 		self.botScoreThisRound = 0
@@ -382,28 +406,31 @@ function Jinn:action()
 		self.baize.apeHand.sel = nil
 
 		if self.hand % 2 == 0 then
-			self.state = 'botPlayOrDraw'
+			self:setState 'botPlayOrDraw'
 		else
-			self.state = 'apePlayOrDraw'
+			self:setState 'apePlayOrDraw'
 		end
 		self.botCardsDrawnThisHand = 0
 
 		Flash.new(string.format('Starting round %d', self.round))
+	elseif self.state == 'recall' then
+		self.baize:recall()
+		self:setState 'setup'
 	elseif self.state == 'gameover' then
 		Flash.new('Game over')
 		-- log.trace('TransitionToScene(Gameover.new(self.apeRoundsWon, self.botRoundsWon))')
 		TransitionToScene(Gameover.new(self.apeRoundsWon, self.botRoundsWon))
 	elseif self.state == 'apePlayOrDraw' then
-		-- Flash.new('Draw a card or play a hand')
 		self.baize.reminderLabel.text = 'Draw a card or Play'
 	elseif self.state == 'apeDiscard' then
-		-- Flash.new('Discard a card')
 		self.baize.reminderLabel.text = 'Discard a card'
 		-- waiting for player to discard, do nothing
 	elseif self.state == 'botPlayOrDraw' then
 		-- bot must play, or take a card from stock or discard
 
 		assert(self.baize.botHand.sel)
+		self.baize.reminderLabel.text = ''
+
 		local botTotal = self.baize.botHand.sel.value * self.baize.botHand.sel.score
 
 		-- ape may have nothing selected, so cheat and see what their best hand might be
@@ -424,7 +451,7 @@ function Jinn:action()
 		-- and it looks confusing
 		-- so we don't let the bot play until it has done a draw/discard
 		if self.botCardsDrawnThisHand > 0
-			and apeTotal >= 200
+			and botTotal >= 200
 			and botTotal > apeTotal then
 			self:play()
 		else
@@ -459,10 +486,11 @@ function Jinn:action()
 					self:botHandChanged()
 				end
 			end
-			self.state = 'botDiscard'
+			self:setState 'botDiscard'
 		end
 	elseif self.state == 'botDiscard' then
 		assert(self.baize.botHand.sel)
+		self.baize.reminderLabel.text = ''
 
 		-- discard the lowest (rightmost) card in full hand that isn't in sel
 		local function _existsIn(card, list)
@@ -493,7 +521,7 @@ function Jinn:action()
 		-- Flash.new('Bot discards')
 		self.baize.discard:push(c)
 		self:botHandChanged()
-		self.state = 'apePlayOrDraw'
+		self:setState 'apePlayOrDraw'
 	elseif self.state == 'cashout' then
 		-- er, do nothing
 	end

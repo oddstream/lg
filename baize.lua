@@ -268,13 +268,16 @@ function Baize:unload()
 	self.backgroundCanvas = nil
 end
 
-function Baize:deal()
+function Baize:recall()
 	-- recall all cards from all piles (not stock)
 	for _, p in ipairs({self.botHand, self.discard, self.apeHand}) do
 		while #p.cards > 0 do
 			self.stock:push(p:pop())
 		end
 	end
+end
+
+function Baize:deal()
 	-- log.info(#self.stock.cards, 'cards in stock')
 	-- shuffle stock
 	self.stock:shuffle()
@@ -511,8 +514,16 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
 				else
 					card:cancelDrag()
 				end
+			elseif card.owner == self.apeHand and self.jinn.state == 'apeDiscard' then
+				if self.jinn:isAllowed(card, self.apeHand, self.discard) then
+					card:stopDrag()
+					self.apeHand:removeCard(card)
+					self.discard:push(card)
+					self.jinn:notifyCardMove(card, self.apeHand, self.discard)
+				else
+					card:cancelDrag()
+				end
 			elseif card.owner == self.apeHand then
-				-- no longer tap to move card to discard; ape has to drag it (sorry)
 				card:stopDrag()
 				if self.jinn:canToggleSelect(card) then
 					card:toggleSelect()
@@ -643,6 +654,7 @@ end
 
 ---@param dt_seconds number
 function Baize:update(dt_seconds)
+
 	for _, src in ipairs(self.allPiles) do
 		src:update(dt_seconds)
 	end
@@ -650,8 +662,9 @@ function Baize:update(dt_seconds)
 		local card = self.stroke.object
 		card:update(dt_seconds)
 	end
+
 	self.elapsed = self.elapsed + dt_seconds
-	if self.elapsed > 1.0 and self:allCardsStatic() then
+	if self.elapsed > 1.0 then
 		self.jinn:action()
 		self.elapsed = 0.0
 	end
