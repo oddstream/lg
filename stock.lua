@@ -9,10 +9,12 @@ local Util = require 'util'
 ---@class (exact) Stock: Pile
 ---@field __index Stock
 ---@field __tostring function
----@field sizeFont love.Font
+---@field smallFont love.Font
 ---@field new function
 ---@field fill function
 ---@field shuffle function
+---@field layout function(r:Rect)
+---@field drawBling function
 
 local Stock = {}
 Stock.__index = Stock
@@ -79,7 +81,7 @@ end
 ---@param h integer
 function Stock:resize(w, h)
 	Pile.resize(self, w, h) -- call base class resize()
-	self.sizeFont = nil
+	self.smallFont = nil
 end
 
 ---@param r Rect
@@ -91,21 +93,18 @@ function Stock:layout(r)
 	self:repositionCards()
 end
 
---[[
-function Stock:draw()
+function Stock:drawBling()
 	if #self.cards > 0 then
-		if self.sizeFont == nil then
-			self.sizeFont = love.graphics.newFont(_G.SUIT_FONT, _G.SETTINGS.cardHeight / 8)
+		if self.smallFont == nil then
+			self.smallFont = love.graphics.newFont(_G.SUIT_FONT, _G.SETTINGS.cardHeight / 6)
 		end
-		love.graphics.setFont(self.sizeFont)
-		Util.setColor('Ivory')
+		love.graphics.setFont(self.smallFont)
+		Util.setColor('SteelBlue')
 		-- assert(self.width and type(self.width)=='number' and self.width == _G.SETTINGS.cardWidth)
 		-- assert(self.height and type(self.height)=='number' and self.height == _G.SETTINGS.cardHeight)
-		local gap = _G.SETTINGS.cardHeight / 8
 		local str = tostring(#self.cards)
-		Util.printCentered(str, self.x, self.y + self.height + gap, self.width, self.sizeFont:getLineHeight())
+		Util.printCentered(str, self.x, self.y, self.width, self.height / 2.5)
 	end
 end
-]]
 
 return Stock

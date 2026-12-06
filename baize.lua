@@ -34,7 +34,7 @@ require 'colors'
 ---@field leftLabels Label[]
 ---@field buttons Button[]
 ---@field widgets Widget[]
----@field autoSelectButton Widget
+---@field selectButton Widget
 ---@field playButton Widget
 ---@field cashoutButton Widget
 ---@field roundLabel Label
@@ -97,9 +97,9 @@ function Baize.new(packs)
 		})
 		table.insert(o.buttons, o.quitButton)
 	end
-	o.autoSelectButton = Button.new({
+	o.selectButton = Button.new({
 		state = 'enabled',
-		text = 'Auto',
+		text = 'Select',
 		radiusFactor = 2,
 		backColor = 'CornflowerBlue',
 		foreColor = 'Ivory',
@@ -114,7 +114,7 @@ function Baize.new(packs)
 		},
 		fn = function() o.jinn:autoSelect() end,
 	})
-	table.insert(o.buttons, o.autoSelectButton)
+	table.insert(o.buttons, o.selectButton)
 
 	o.playButton = Button.new({
 		state = 'enabled',
@@ -259,10 +259,10 @@ function Baize.new(packs)
 
 	setmetatable(o, Baize)
 
-	o:resize(love.graphics.getWidth(), love.graphics.getHeight())
-
 	o.elapsed = 10.0	-- count down Jinn action; start high to get going immediately
 	o.jinn = Jinn.new(o)
+
+	-- resize (==layout) called during Jinn action() 'setup' -> Baize.deal()
 
 	return o
 end
@@ -293,11 +293,14 @@ function Baize:deal()
 	for _ = 1, self.botHand.size do
 		self.botHand:push(self.stock:pop())
 	end
+	-- self.botHand:layout(self.cardRect)
 	for _ = 1, self.apeHand.size do
 		self.apeHand:push(self.stock:pop())
 	end
+	-- self.apeHand:layout(self.cardRect)
 	self.discard:push(self.stock:pop())
 
+	-- TODO this doesn't belong here
 	self:resize(love.graphics.getWidth(), love.graphics.getHeight())
 end
 
@@ -619,11 +622,11 @@ function Baize:resize(w, h)
 			self.cardRect.y + self.cardRect.height - b.radius - gap
 		)
 	end
-	-- auto select button sits above Play/Cashouty buttons
-	self.autoSelectButton:resize(w, h)
-	self.autoSelectButton:setPosition(
+	-- select button sits above Play/Cashout buttons
+	self.selectButton:resize(w, h)
+	self.selectButton:setPosition(
 		x,
-		self.playButton.y - (self.autoSelectButton.radius * 2) - (self.autoSelectButton.radius / 2)
+		self.playButton.y - (self.selectButton.radius * 2) - (self.selectButton.radius / 2)
 	)
 
 	for _, l in ipairs(self.allLabels) do
@@ -672,18 +675,20 @@ function Baize:update(dt_seconds)
 	end
 
 	self.elapsed = self.elapsed + dt_seconds
-	if self.elapsed > 2.0 then
+	if self.elapsed > 1.0 then
 		self.jinn:action()
 		self.elapsed = 0.0
 	end
 
 	for _, wgt in ipairs(self.widgets) do
-		if wgt.statemap and wgt.statemap[self.jinn.state] then
-			local wsm = wgt.statemap[self.jinn.state]
-			if type(wsm) == 'string' then
-				wgt.state = wsm
-			elseif type(wsm) == 'function' then
-				wgt.state = wsm()
+		if wgt.state ~= 'pressed' then
+			if wgt.statemap and wgt.statemap[self.jinn.state] then
+				local wsm = wgt.statemap[self.jinn.state]
+				if type(wsm) == 'string' then
+					wgt.state = wsm
+				elseif type(wsm) == 'function' then
+					wgt.state = wsm()
+				end
 			end
 		end
 	end
@@ -751,6 +756,11 @@ function Baize:draw()
 
 	Fly.draw()
 	Flash.draw()
+
+	-- drawn all the cards, now draw some bling on top of them
+	for _, p in ipairs(self.allPiles) do
+		p:drawBling()
+	end
 
 --[[
 	if _G.SETTINGS.debug then

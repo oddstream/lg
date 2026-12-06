@@ -24,6 +24,7 @@ local Util = require 'util'
 ---@field repositionCards function
 ---@field numberSelected function
 ---@field createCopy function
+---@field layout function(r:Rect)
 ---@field update function(dt_seconds:number)
 
 local Hand = {}
@@ -75,11 +76,11 @@ function Hand:cardDragged(c)
 	local idx = self:indexOf(c)
 	assert(idx)
 	table.remove(self.cards, idx)
-	assert(isSorted())
+	assert(isSorted())	-- this has failed once under mysterious circumstances
 
 	-- reinsert c after cards with a smaller value for x
 	-- classic 'insert into sorted list' problem
-	-- no need for binary search as list is always 10 items long
+	-- no need for binary search as list is not long
 	local i = 1
 	while i <= #self.cards and self.cards[i].x <= c.x do
 		i = i + 1

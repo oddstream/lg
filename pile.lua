@@ -31,9 +31,10 @@ local Card = require 'card'
 ---@field getRect function
 ---@field setPosition function
 ---@field layout function(r:Rect)
----@field resize function
+---@field resize function(w:integer, h:integer)
 ---@field update function(dt_seconds:number)
 ---@field draw function()
+---@field drawBling function()
 
 local Pile = {}
 Pile.__index = Pile
@@ -199,6 +200,10 @@ function Pile:resize(w, h)
 end
 
 function Pile:draw()
+	-- do nothing, leave to subclasses
+end
+
+function Pile:drawBling()
 	-- do nothing, leave to subclasses
 end
 

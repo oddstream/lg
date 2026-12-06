@@ -1,2 +1,3 @@
 rm lg.love
-zip -9 -r lg.love *.lua assets
+rm lgrp.love
+zip -9 -r lgrp.love *.lua assets

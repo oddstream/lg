@@ -16,13 +16,13 @@ local Gameover = require 'gameover'
 local Util = require 'util'
 
 local roundHandSizes = {
-	{bot=7, ape=8},
-	{bot=7, ape=8},
 	{bot=7, ape=7},
 	{bot=7, ape=7},
 	{bot=7, ape=7},
-	{bot=8, ape=7},
-	{bot=8, ape=7},
+	{bot=7, ape=7},
+	{bot=7, ape=7},
+	{bot=7, ape=7},
+	{bot=7, ape=7},
 }
 
 local stateMessages = {
@@ -463,35 +463,46 @@ function Jinn:action()
 			-- move a card from stock or discard to botHand
 			-- create a copy of hand, add peeked stock card, test (cheat)
 			-- create a copy of hand, add peeked discard card, test
-			-- use best source
-			---@type Card[]
+			-- use best source, or highest ord if a tie
+			local stockScore, discardScore = 0, 0
+
 			local arr = self.baize.botHand:createCopy('all')
-			---@type Card
-			local c = self.baize.stock:peek()
-			if c then
-				table.insert(arr, {ord=c.ord, suit=c.suit})
+			local sc = self.baize.stock:peek()
+			if sc then
+				table.insert(arr, {ord=sc.ord, suit=sc.suit})
 				local info = poker.handTypeEx(arr)
-				local stockScore = info.value * info.score
+				stockScore = info.value * info.score
+			end
 
-				arr = self.baize.botHand:createCopy('all')
-				c = self.baize.discard:peek()
-				if c then
-					table.insert(arr, {ord=c.ord, suit=c.suit})
-					info = poker.handTypeEx(arr)
-					local discardScore = info.value * info.score
+			arr = self.baize.botHand:createCopy('all')
+			local dc = self.baize.discard:peek()
+			if dc then
+				table.insert(arr, {ord=dc.ord, suit=dc.suit})
+				local info = poker.handTypeEx(arr)
+				discardScore = info.value * info.score
+			end
 
-					if stockScore > discardScore then
+			if stockScore > 0 or discardScore > 0 then
+				if stockScore > discardScore then
+					self.baize.botHand:push(self.baize.stock:pop())
+				elseif discardScore > stockScore then
+					self.baize.botHand:push(self.baize.discard:pop())
+				else
+					-- choosing stock or discard makes no difference,
+					-- so pick the highest ranked card
+					if sc.ord > dc.ord then
 						self.baize.botHand:push(self.baize.stock:pop())
-						-- Flash.new('Bot draws from stock')
 					else
 						self.baize.botHand:push(self.baize.discard:pop())
-						-- Flash.new('Bot draws from discard')
 					end
-					self.botCardsDrawnThisHand = self.botCardsDrawnThisHand + 1
-					self:botHandChanged()
 				end
+				self.botCardsDrawnThisHand = self.botCardsDrawnThisHand + 1
+				self:botHandChanged()
+				self:setState 'botDiscard'
+			else
+				Flash.new('Bot cannot draw a card')
+				self:setState 'cashout'
 			end
-			self:setState 'botDiscard'
 		end
 	elseif self.state == 'botDiscard' then
 		assert(self.baize.botHand.sel)

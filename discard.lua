@@ -8,6 +8,7 @@ local Pile = require 'pile'
 ---@field __index Discard
 ---@field __tostring function
 ---@field new function
+---@field layout function(r:Rect)
 
 local Discard = {}
 Discard.__index = Discard

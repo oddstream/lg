@@ -5,10 +5,13 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "type": "lua",
+            "name": "Debug Love",
+            "type": "lua-local",
             "request": "launch",
-            "name": "Launch Lua File",
-            "program": "${workspaceFolder}/main.lua"
+            "program": {
+                "command": "$HOME/love/love-11.5-x86_64.AppImage"
+            },
+            "args": ["${workspaceFolder}", "debug"]
         },
     ]
 }

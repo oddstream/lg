@@ -1,12 +1,20 @@
 -- main.lua
 
+-- Local Lua Debugger extension by Tom Blind
+-- search "lua love2d debugger in vscode"
+if arg[2] == "debug" then
+    require("lldebugger").start()
+end
+
 require 'settings'
-local log = require 'log'
 require 'cardfactory'
-local Util = require 'util'
+
+-- local log = require 'log'
 
 local scenes = require 'scenes'
 local splash = require 'splash'
+
+local Util = require 'util'
 
 ---@type love.Canvas[]
 _G.cardFaceTextures = {}
