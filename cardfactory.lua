@@ -216,13 +216,13 @@ function _G.cardTextureFactory()
 	-- create fonts
 
 	local ordFontSize = width / 3.5
-	local ordFont = love.graphics.newFont(_G.ORD_FONT, ordFontSize)
-	local ordFont10 = love.graphics.newFont(_G.ORD_FONT, ordFontSize * 0.8)
+	local ordFont = love.graphics.newFont(_G.ORD_FONT_NAME, ordFontSize)
+	local ordFont10 = love.graphics.newFont(_G.ORD_FONT_NAME, ordFontSize * 0.8)
 
 	local suitFontSize = width / 3.75
-	local suitFont = love.graphics.newFont(_G.SUIT_FONT, suitFontSize)
-	local suitFontSmall = love.graphics.newFont(_G.SUIT_FONT, suitFontSize * 0.8)
-	local suitFontLarge = love.graphics.newFont(_G.SUIT_FONT, suitFontSize * 2)
+	local suitFont = love.graphics.newFont(_G.SUIT_FONT_NAME, suitFontSize)
+	local suitFontSmall = love.graphics.newFont(_G.SUIT_FONT_NAME, suitFontSize * 0.8)
+	local suitFontLarge = love.graphics.newFont(_G.SUIT_FONT_NAME, suitFontSize * 2)
 
 	-- create textures
 
@@ -285,7 +285,7 @@ function _G.cardTextureFactory()
 	canvas = love.graphics.newCanvas(width, height)
 	love.graphics.setCanvas(canvas)	-- direct drawing operations to the canvas
 	love.graphics.setLineWidth(1)
-	love.graphics.setColor(love.math.colorFromBytes(0, 0, 0, 128))
+	love.graphics.setColor(love.math.colorFromBytes(0, 0, 0, 64))
 	drawCardRect()
 	love.graphics.setCanvas()	-- reset render target to the screen
 	local cardShadowTexture = canvas

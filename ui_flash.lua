@@ -49,7 +49,7 @@ function Flash.new(text)
 		elapsed = 0,
 	}
 	if font == nil then
-		font = love.graphics.newFont(_G.ORD_FONT, _G.SETTINGS.cardHeight / 8)
+		font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 8)
 	end
 	o.mw = font:getWidth(text)
 	o.mh = font:getHeight()
@@ -80,29 +80,30 @@ end
 
 ---@param dt_seconds number
 function Flash.update(dt_seconds)
-	if #list > 0 then
-		for _, t in ipairs(list) do
-			t.elapsed = t.elapsed + dt_seconds
-		end
-		-- remove the oldest (last in table) if it has expired
-		if list[#list].elapsed > list[#list].duration then
-			table.remove(list)
-		end
+	if not next(list) then
+		return
+	end
+	for _, t in ipairs(list) do
+		t.elapsed = t.elapsed + dt_seconds
+	end
+	-- remove the oldest (last in table) if it has expired
+	if list[#list].elapsed > list[#list].duration then
+		table.remove(list)
 	end
 end
 
 function Flash.draw()
-	if #list > 0 then
-		local w, h, _ = love.window.getMode()
-		love.graphics.setColor(1,1,1,1)
-		local y = h
-		for i = 1, #list do
-			local f = list[i]
-			f.x = f.gap
-			y = y - f.rh - f.gap
-			f.y = y
-			love.graphics.draw(f.texture, f.x, f.y)
-		end
+	if not next(list) then
+		return
+	end
+	love.graphics.setColor(1,1,1,1)
+	local y = love.graphics.getHeight()
+	for i = 1, #list do
+		local f = list[i]
+		f.x = f.gap
+		y = y - f.rh - f.gap
+		f.y = y
+		love.graphics.draw(f.texture, f.x, f.y)
 	end
 end
 

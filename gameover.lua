@@ -112,7 +112,7 @@ end
 ---@param h number
 function Gameover:resize(w, h)
 	self.backgroundCanvas = nil
-	_G.UI_FONT = love.graphics.newFont(_G.ORD_FONT, _G.SETTINGS.cardWidth / 4)
+	_G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
 	local y = h / 4
 	for _, l in ipairs(self.labels) do
 		l:resize(w, h)

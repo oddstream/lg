@@ -34,10 +34,16 @@ end
 
 ---@param packs integer
 function Stock:fill(packs)
-	for _ = 1, packs do
+	for pack = 1, packs do
 		for _, ord in ipairs(_G.ALLORDS) do
 			for _, suit in ipairs(_G.ALLSUITS) do
-				local c = Card.new({ord = ord, suit = suit, prone = true})
+				local c = Card.new({
+					pack =pack,
+					ord = ord,
+					suit = suit,
+					prone = true,
+					x = self.x,
+					y = self.y})
 				assert(Card.isCard(c))
 				Pile.push(self, c)
 				-- card owner is assigned in Pile.push
@@ -90,21 +96,36 @@ function Stock:layout(r)
 	self.y = r.y + (r.height / 2) - (_G.SETTINGS.cardHeight / 2)
 
 	self.x = self.x - (_G.SETTINGS.cardWidth * 0.75)
-	self:repositionCards()
+	self:fan()
 end
 
 function Stock:drawBling()
-	if #self.cards > 0 then
-		if self.smallFont == nil then
-			self.smallFont = love.graphics.newFont(_G.SUIT_FONT, _G.SETTINGS.cardHeight / 6)
-		end
-		love.graphics.setFont(self.smallFont)
-		Util.setColor('SteelBlue')
-		-- assert(self.width and type(self.width)=='number' and self.width == _G.SETTINGS.cardWidth)
-		-- assert(self.height and type(self.height)=='number' and self.height == _G.SETTINGS.cardHeight)
-		local str = tostring(#self.cards)
-		Util.printCentered(str, self.x, self.y, self.width, self.height / 2.5)
+	-- draw bling over top card (not pile)
+	-- to make bling appear over card when resizing window
+	-- or when card is being dragged or transitioning
+	if not next(self.cards) then
+		return
 	end
+
+	if self.smallFont == nil then
+		self.smallFont = love.graphics.newFont(_G.ORD_FONT_NAME, _G.SETTINGS.cardHeight / 6)
+	end
+	love.graphics.setFont(self.smallFont)
+	love.graphics.setColor(0,0,0, 0.2)	-- same as cardfactory pips
+	local str = tostring(#self.cards)
+	local c = self.cards[#self.cards]
+	local xoffset, yoffset
+	if c:dragging() or c:transitioning() then
+		xoffset, yoffset = -1, -1
+	else
+		xoffset, yoffset = 0, 0
+	end
+	Util.printCentered(str,
+		c.x + xoffset,
+		c.y + yoffset,
+		-- card has no .width or .height
+		_G.SETTINGS.cardWidth,
+		_G.SETTINGS.cardHeight / 2.5)
 end
 
 return Stock

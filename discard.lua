@@ -39,7 +39,7 @@ function Discard:layout(r)
 	self.y = r.y + (r.height / 2) - (_G.SETTINGS.cardHeight / 2)
 
 	self.x = self.x + (_G.SETTINGS.cardWidth * 0.75)
-	self:repositionCards()
+	self:fan()
 end
 
 -- update, draw handled by Pile

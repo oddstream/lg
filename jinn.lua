@@ -16,13 +16,13 @@ local Gameover = require 'gameover'
 local Util = require 'util'
 
 local roundHandSizes = {
+	{bot=5, ape=5},
+	{bot=6, ape=6},
 	{bot=7, ape=7},
 	{bot=7, ape=7},
-	{bot=7, ape=7},
-	{bot=7, ape=7},
-	{bot=7, ape=7},
-	{bot=7, ape=7},
-	{bot=7, ape=7},
+	{bot=8, ape=8},
+	{bot=9, ape=9},
+	{bot=10, ape=10},
 }
 
 local stateMessages = {
@@ -47,7 +47,6 @@ local stateMessages = {
 ---@field apeRoundsWon integer
 ---@field botScoreThisRound integer
 ---@field apeScoreThisRound integer
----@field botCardsDrawnThisHand integer
 ---@field new function
 ---@field setState function
 ---@field isAllowed function
@@ -98,6 +97,7 @@ function Jinn:autoSelect()
 		end
 	end
 	self:apeHandChanged()
+	-- Flash.new(hand.sel.type .. ' ' .. Util.cards(hand.sel.cards))
 end
 
 function Jinn:botHandChanged()
@@ -383,7 +383,6 @@ function Jinn:cashout()
 		else
 			self:setState 'apePlayOrDraw'
 		end
-		self.botCardsDrawnThisHand = 0
 	end
 end
 
@@ -417,7 +416,6 @@ function Jinn:action()
 		else
 			self:setState 'apePlayOrDraw'
 		end
-		self.botCardsDrawnThisHand = 0
 
 		Flash.new(string.format('Starting round %d', self.round))
 	elseif self.state == 'recall' then
@@ -434,6 +432,7 @@ function Jinn:action()
 	elseif self.state == 'botPlayOrDraw' then
 		-- bot must play, or take a card from stock or discard
 
+--[[
 		assert(self.baize.botHand.sel)
 
 		local botTotal = self.baize.botHand.sel.value * self.baize.botHand.sel.score
@@ -447,17 +446,8 @@ function Jinn:action()
 			local info = poker.handTypeEx(arr)
 			apeTotal = info.value * info.score
 		end
-
-		-- to be sporting, because bot already cheats:
-		-- if it's the bot's turn to play first,
-		-- and it plays immediately (ie without drawing and discarding)
-		-- then the ape won't have had time to select any cards
-		-- and so won't score anything
-		-- and it looks confusing
-		-- so we don't let the bot play until it has done a draw/discard
-		if self.botCardsDrawnThisHand > 0
-			and botTotal >= 200
-			and botTotal > apeTotal then
+]]
+		if  self.baize.botHand.sel.score > 10 then	-- better than three of a kind
 			self:play()
 		else
 			-- move a card from stock or discard to botHand
@@ -496,7 +486,6 @@ function Jinn:action()
 						self.baize.botHand:push(self.baize.discard:pop())
 					end
 				end
-				self.botCardsDrawnThisHand = self.botCardsDrawnThisHand + 1
 				self:botHandChanged()
 				self:setState 'botDiscard'
 			else

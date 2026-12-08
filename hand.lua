@@ -132,13 +132,14 @@ function Hand:layout(r)
 		return
 	end
 	self.x = r.x + (r.width / 2) - (self:getWidth() / 2)
-	local gap = _G.SETTINGS.cardHeight / 3	-- label height
+	local gap = _G.SETTINGS.cardWidth / 2	-- label height, see Label.resize()
 	if self.type == 'bot' then	-- TODO ugly code smell
 		self.y = r.y + gap
 	else
 		self.y = r.y + r.height - _G.SETTINGS.cardHeight - gap
 	end
-	self:repositionCards()
+	-- self:repositionCards()
+	self:fan()
 end
 
 function Hand:fan()

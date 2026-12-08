@@ -49,25 +49,31 @@ _G.ORD2STRING = {'1','2','3','4','5','6','7','8','9','10','J','Q','K','A'}
 _G.CARDVALUES = {0,2,3,4,5,6,7,8,9,10,10,10,10,11}
 
 ---@type string
-_G.ORD_FONT = 'assets/fonts/Acme-Regular.ttf'
+_G.ORD_FONT_NAME = 'assets/fonts/Acme-Regular.ttf'
 
 ---@type string
-_G.SUIT_FONT = 'assets/fonts/DejaVuSans.ttf'
+_G.SUIT_FONT_NAME = 'assets/fonts/DejaVuSans.ttf'
+
+---@type string
+_G.UI_FONT_NAME = 'assets/fonts/Acme-Regular.ttf'
 
 ---@type love.Font | nil
-_G.UI_FONT = love.graphics.newFont(_G.ORD_FONT, _G.SETTINGS.cardWidth / 6)
+_G.UI_FONT = nil
 
--- instance of a Scenes object, holding stack of scenes, with the current scene at index 1
--- local to this file, but accessible to all scene files via the TransitionToScene() function below
-local stage
+-- instance of a Scenes object, holding stack of Scene objects, with the current scene at index 1
+-- local to this file, but accessible to all scene files via the TransitionToScene() and
+-- PopScene() functions below
+---@type Scenes
+local scenesObject
 
 function TransitionToScene(scene)
 	assert(scene and type(scene) == "table" and type(scene.name) == "string", "Invalid scene object")
-	stage:push(scene)
+	scenesObject:push(scene)
 end
 
 function PopScene()
-	stage:pop()
+	scenesObject:pop()
+	scenesObject:resize(love.graphics.getWidth(), love.graphics.getHeight())
 end
 
 ---@return love.ImageData
@@ -77,7 +83,7 @@ local function createWindowIcon()
 	local canvas = love.graphics.newCanvas(size, size)
 	love.graphics.setCanvas(canvas)	-- direct drawing operations to the canvas
 	Util.setColor('HotPink')
-	local fnt = love.graphics.newFont(_G.SUIT_FONT, size)
+	local fnt = love.graphics.newFont(_G.SUIT_FONT_NAME, size)
 	love.graphics.setFont(fnt)
 	local w, h = fnt:getWidth(heart), fnt:getHeight()
 	love.graphics.print(heart, size/2 - w/2, size/2 - h/2)
@@ -95,7 +101,7 @@ function love.load(args)
 
 	-- love.window.setIcon(createWindowIcon())	-- no effect on Linux, GNOME 48
 
-	stage = scenes.new()
+	scenesObject = scenes.new()
 
 	local ww, wh, _ = love.window.getMode()
 	-- log.trace('load, initial window size', ww, wh)
@@ -114,7 +120,7 @@ end
 ---@param presses number
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.mousepressed(x, y, button, istouch, presses)
-	stage:mousePressed(x, y, button, istouch, presses)
+	scenesObject:mousePressed(x, y, button, istouch, presses)
 end
 
 ---@param x number
@@ -124,7 +130,7 @@ end
 ---@param istouch boolean
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.mousemoved(x, y, dx, dy, istouch)
-	stage:mouseMoved(x, y, dx, dy, istouch)
+	scenesObject:mouseMoved(x, y, dx, dy, istouch)
 end
 
 ---@param x number
@@ -134,29 +140,29 @@ end
 ---@param presses number
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.mousereleased(x, y, button, istouch, presses)
-	stage:mouseReleased(x, y, button, istouch, presses)
+	scenesObject:mouseReleased(x, y, button, istouch, presses)
 end
 
 ---@param key string
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.keypressed(key)
 	-- print('keypressed', key)
-	stage:keyPressed(key)
+	scenesObject:keyPressed(key)
 end
 
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.resize(w, h)
 	_G.SETTINGS.resize(w, h)
-	stage:resize(w, h)
+	scenesObject:resize(w, h)
 end
 
 ---@param dt_seconds number
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.update(dt_seconds)
-	stage:update(dt_seconds)
+	scenesObject:update(dt_seconds)
 end
 
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.draw()
-	stage:draw()
+	scenesObject:draw()
 end

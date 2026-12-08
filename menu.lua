@@ -109,7 +109,7 @@ end
 ---@param h number
 function Menu:resize(w, h)
 	self.backgroundCanvas = nil
-	_G.UI_FONT = love.graphics.newFont(_G.ORD_FONT, _G.SETTINGS.cardWidth / 4)
+	_G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
 	local y = h / 2
 	for _, b in ipairs(self.buttons) do
 		b:resize(w, h)

@@ -75,13 +75,20 @@ function Baize.new(packs)
 	local o = Scene.new('baize')
 
 	o.backgroundCanvas = nil
+	-- kludge: temporary dummy rect and layout
+	-- to place stock and cards in center of screen
+	local r = {x=0, y=0, width=love.graphics.getWidth(), height=love.graphics.getHeight()}
 	o.stock = Stock.new()
+	o.stock:layout(r)
 	o.stock:fill(packs)
-	-- log.info('Baize.new() created', #o.stock.cards, 'cards')
+
 	o.discard = Discard.new()
+	o.discard:layout(r)
 
 	o.botHand = Hand.new('bot')
+	o.botHand:layout(r)
 	o.apeHand = Hand.new('ape')
+	o.apeHand:layout(r)
 
 	o.allPiles = { o.stock, o.discard, o.botHand, o.apeHand }
 
@@ -219,20 +226,12 @@ function Baize.new(packs)
 		state = 'enabled',
 		statemap = {
 			['setup']			= 'hidden',
-			['gameover']			= 'hidden',
+			['gameover']		= 'hidden',
 			['apePlayOrDraw']	= 'enabled',
 			['apeDiscard']		= 'enabled',
 			['botPlayOrDraw']	= 'hidden',
 			['botDiscard']		= 'hidden',
 			['cashout']			= 'hidden',
-			-- ['setup']			= 'enabled',
-			-- ['gameover']		= 'enabled',
-			-- ['apePlayOrDraw']	= 'enabled',
-			-- ['apeDiscard']		= 'enabled',
-			-- ['botPlayOrDraw']	= 'enabled',
-			-- ['botDiscard']		= 'enabled',
-			-- ['cashout']			= 'enabled',
-
 		},
 	})
 	o.allLabels = {
@@ -287,20 +286,18 @@ end
 
 function Baize:deal()
 	-- log.info(#self.stock.cards, 'cards in stock')
-	-- shuffle stock
 	self.stock:shuffle()
-	-- deal
+
 	for _ = 1, self.botHand.size do
 		self.botHand:push(self.stock:pop())
 	end
-	-- self.botHand:layout(self.cardRect)
 	for _ = 1, self.apeHand.size do
 		self.apeHand:push(self.stock:pop())
 	end
-	-- self.apeHand:layout(self.cardRect)
 	self.discard:push(self.stock:pop())
 
 	-- TODO this doesn't belong here
+	-- now only needed to set initial position of widgets
 	self:resize(love.graphics.getWidth(), love.graphics.getHeight())
 end
 
@@ -584,6 +581,11 @@ function Baize:keyPressed(key)
 		for _, c in ipairs(self.botHand.cards) do
 			c:flip()
 		end
+	elseif key == 'm' then
+		Flash.new('Message One')
+		Flash.new('Message Two')
+		Flash.new('Message Three')
+		Flash.new('Message Four')
 	end
 end
 
@@ -594,7 +596,7 @@ function Baize:resize(w, h)
 	self.backgroundCanvas = nil	-- regenerate this at next draw()
 
 	self.cardRect = {x=0, y=0, width=w, height=h}
-	_G.UI_FONT = love.graphics.newFont(_G.ORD_FONT, _G.SETTINGS.cardWidth / 4)
+	_G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
 
 	for _, p in ipairs(self.allPiles) do
 		p:resize(w, h)
@@ -704,15 +706,15 @@ function Baize:draw()
 	love.graphics.setColor(1,1,1,1)
 	love.graphics.draw(self.backgroundCanvas, 0, 0)
 
-	if self.cardRect then	-- may not have had a resize() yet
-		Util.setColor('DarkGreen')
-		love.graphics.setLineWidth(1)
-		love.graphics.line(
-			self.cardRect.x,
-			self.cardRect.y,
-			self.cardRect.x,
-			self.cardRect.y + self.cardRect.height)
-	end
+	-- if self.cardRect then	-- may not have had a resize() yet
+	-- 	Util.setColor('DarkGreen')
+	-- 	love.graphics.setLineWidth(1)
+	-- 	love.graphics.line(
+	-- 		self.cardRect.x,
+	-- 		self.cardRect.y,
+	-- 		self.cardRect.x,
+	-- 		self.cardRect.y + self.cardRect.height)
+	-- end
 
 	for _, p in ipairs(self.allPiles) do
 		p:draw()
@@ -761,27 +763,6 @@ function Baize:draw()
 	for _, p in ipairs(self.allPiles) do
 		p:drawBling()
 	end
-
---[[
-	if _G.SETTINGS.debug then
-		love.graphics.setFont(_G.UI_FONT)
-		Util.setColor('Ivory')
-		if self.botHand.sel and self.botHand.sel.type then
-			local rx, ry, rw, rh = self.botHand:getRect()
-			local gap = _G.SETTINGS.cardHeight / 3
-			Util.printCentered(self.botHand.sel.type,
-				rx, ry + rh + gap, rw, _G.UI_FONT:getLineHeight())
-		end
-		if self.apeHand.sel and self.apeHand.sel.cards and #self.apeHand.sel.cards > 0 then
-			local rx, ry, rw, rh = self.apeHand:getRect()
-			local gap = _G.SETTINGS.cardHeight / 3
-			Util.printCentered(self.apeHand.sel.type,
-				rx, ry - gap, rw, _G.UI_FONT:getLineHeight())
-		end
-		local w, h = love.window.getMode()
-		Util.printCentered(self.jinn.state, 0, 0, w/2, h)
-	end
-]]
 end
 
 return Baize

@@ -122,7 +122,8 @@ end
 function Pile:setPosition(x, y)
 	self.x = x
 	self.y = y
-	self:repositionCards()
+	-- self:repositionCards()
+	self:fan()
 end
 
 ---@param c Card, still in it's owning pile
@@ -148,7 +149,9 @@ function Pile:insertCard(c)
 end
 
 function Pile:fan()
-	-- do nothing, cards are stacked on top of each other
+	for _, c in ipairs(self.cards) do
+		c:transitionTo(self.x, self.y)
+	end
 end
 
 function Pile:sort()

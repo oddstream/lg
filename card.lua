@@ -84,10 +84,8 @@ function Card.new(o)
 	assert(type(o.suit)=='string')
 	assert(type(o.ord)=='number')
 	assert(type(o.prone)=='boolean')
-
-	-- fictional start point off top of screen
-	o.x = 512
-	o.y = -128
+	assert(type(o.x)=='number')
+	assert(type(o.y)=='number')
 
 	o.textureId = Util.cardTextureId(o.ord, o.suit)	-- used as index/key into Card Texture Library
 
@@ -363,17 +361,12 @@ function Card:draw()
 			self.flipWidth, 1.0,
 			(cw - scw) / 2, 0)
 	elseif self:transitioning() then
-		local xoffset, yoffset = 1, 1
-		love.graphics.draw(_G.cardShadowTexture, x + xoffset, y + yoffset)
+		love.graphics.draw(_G.cardShadowTexture, x + 2, y + 2)
 		love.graphics.draw(img, x, y)
 	elseif self:dragging() then
-		local xoffset, yoffset = 2, 2
-		love.graphics.draw(_G.cardShadowTexture, x + xoffset, y + yoffset)
-		-- this looks intuitively better than "lifting" the card with offset * 2
-		-- even though "lifting" it (moving it up/left towards the light source) would be more "correct"
-		x = x - xoffset / 2
-		y = y - yoffset / 2
-		love.graphics.draw(img, x, y)
+		-- scaling up loses sharpness
+		love.graphics.draw(_G.cardShadowTexture, x + 3, y + 3)
+		love.graphics.draw(img, x - 3, y - 3)
 	else
 		love.graphics.draw(img, x, y)
 	end

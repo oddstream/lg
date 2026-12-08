@@ -13,7 +13,7 @@ _G.SETTINGS = {
 	cardRoundness = 200 / 10,
 	cardRadius = 200 / 1.39 / 10,    -- cardWidth / 10
 
-	aniSpeed = 0.666,
+	aniSpeed = 1.0,
 
 	cardColors = {
 		-- ['♦'] = 'Crimson',

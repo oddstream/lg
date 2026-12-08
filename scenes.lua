@@ -5,6 +5,10 @@
 ---@field push function(scene:Scene)
 ---@field pop function()
 ---@field keyPressed function(key:string)
+---@field mousePressed function
+---@field mouseMoved function
+---@field mouseReleased function
+---@field resize function(w:integer, h:integer)
 ---@field update function(dt_seconds:number)
 ---@field draw function()
 ---@field quit function()

@@ -132,9 +132,12 @@ function Util.isColor(colorName)
 end
 
 ---@param colorName string
-function Util.setColor(colorName)
+---@param alpha number | nil
+function Util.setColor(colorName, alpha)
 	assert(Util.isColor(colorName))
-	love.graphics.setColor(love.math.colorFromBytes(unpack(_G.COLORS[colorName])))
+	local r, g, b, a = love.math.colorFromBytes(unpack(_G.COLORS[colorName]))
+	a = alpha or a
+	love.graphics.setColor(r, g, b, a)
 end
 
 ---@param ord number
