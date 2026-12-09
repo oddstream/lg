@@ -48,17 +48,19 @@ function Button:draw()
 	local backColor
 	if self.state == 'disabled' then
 		backColor = 'UiGrayedOut'
-	elseif not self.backColor then
+	elseif not Util.isColor(self.backColor) then
 		backColor = 'UiBackground'
 	else
 		backColor = self.backColor
 	end
 
+	if self.state == 'enabled' then
+		love.graphics.setColor(0, 0, 0, 0.25)	-- shadow
+		love.graphics.circle('fill', x + 4, y + 4, self.radius)
+	end
+
 	Util.setColor(backColor)
 	love.graphics.circle('fill', x, y, self.radius)
-	love.graphics.setLineWidth(1)
-	love.graphics.setColor(0, 0, 0, 0.05)	-- cartoon outlines are black, so why not
-	love.graphics.circle('line', x, y, self.radius)
 
 	if self.text then
 		love.graphics.setFont(_G.UI_FONT)

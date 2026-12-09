@@ -12,6 +12,7 @@ local Util = require 'util'
 ---@field y integer
 ---@field prone boolean
 ---@field selected boolean
+---@field invisible boolean
 ---@field flipWidth number
 ---@field flipDirection number
 ---@field owner Pile
@@ -87,6 +88,7 @@ function Card.new(o)
 	assert(type(o.x)=='number')
 	assert(type(o.y)=='number')
 
+	o.invisible = false
 	o.textureId = Util.cardTextureId(o.ord, o.suit)	-- used as index/key into Card Texture Library
 
 	-- cards have to flip faster than they transition
@@ -329,6 +331,11 @@ end
 function Card:draw()
 	assert(self)
 	assert(self.textureId)
+
+	if self.invisible then
+		return
+	end
+
 	local x, y = self:getPosition()
 
 	-- very important!: reset color before drawing to canvas to have colors properly displayed

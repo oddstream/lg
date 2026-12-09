@@ -17,12 +17,12 @@ local Util = require 'util'
 
 local roundHandSizes = {
 	{bot=5, ape=5},
+	{bot=6, ape=5},
 	{bot=6, ape=6},
+	{bot=7, ape=6},
 	{bot=7, ape=7},
-	{bot=7, ape=7},
+	{bot=8, ape=7},
 	{bot=8, ape=8},
-	{bot=9, ape=9},
-	{bot=10, ape=10},
 }
 
 local stateMessages = {
@@ -301,7 +301,7 @@ function Jinn:cashout()
 				end
 			)
 	end
-
+--[[
 	-- move selected bot cards to discard
 	local src = self.baize.botHand.cards
 	for i = #src, 1, -1 do
@@ -311,6 +311,17 @@ function Jinn:cashout()
 			self.baize.discard:pushFront(c)
 		end
 	end
+]]
+	-- move selected bot cards to stash
+	local src = self.baize.botHand.cards
+	for i = #src, 1, -1 do
+		if src[i].selected then
+			src[i]:unselect()
+			local c = table.remove(src, i)
+			self.baize.stash:push(c)
+		end
+	end
+
 	-- hide remaining bot cards
 	for _, c in ipairs(self.baize.botHand.cards) do
 		c:flipDown()
@@ -320,7 +331,7 @@ function Jinn:cashout()
 		self.baize.botHand:push(self.baize.stock:pop())
 	end
 	self:botHandChanged()
-
+--[[
 	-- move selected ape cards to discard
 	src = self.baize.apeHand.cards
 	for i = #src, 1, -1 do
@@ -328,6 +339,16 @@ function Jinn:cashout()
 			src[i]:unselect()
 			local c = table.remove(src, i)
 			self.baize.discard:pushFront(c)
+		end
+	end
+]]
+	-- move selected ape cards to stash
+	src = self.baize.apeHand.cards
+	for i = #src, 1, -1 do
+		if src[i].selected then
+			src[i]:unselect()
+			local c = table.remove(src, i)
+			self.baize.stash:push(c)
 		end
 	end
 	-- refill ape hand from stock
@@ -395,8 +416,8 @@ function Jinn:action()
 		self.hand = 1
 		self.botScoreThisRound = 0
 		self.apeScoreThisRound = 0
-		self.baize.botHand.size = roundHandSizes[self.round].bot
-		self.baize.apeHand.size = roundHandSizes[self.round].ape
+		self.baize.botHand:setSize(roundHandSizes[self.round].bot)
+		self.baize.apeHand:setSize(roundHandSizes[self.round].ape)
 		self.baize:deal()
 		self:botHandChanged()
 		self:apeHandChanged()
@@ -448,6 +469,8 @@ function Jinn:action()
 		end
 ]]
 		if  self.baize.botHand.sel.score > 10 then	-- better than three of a kind
+			self:play()
+		elseif not next(self.baize.stock.cards) then
 			self:play()
 		else
 			-- move a card from stock or discard to botHand

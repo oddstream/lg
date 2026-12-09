@@ -3,7 +3,7 @@
 -- Local Lua Debugger extension by Tom Blind
 -- search "lua love2d debugger in vscode"
 if arg[2] == "debug" then
-    require("lldebugger").start()
+	require("lldebugger").start()
 end
 
 require 'settings'

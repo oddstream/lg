@@ -6,7 +6,13 @@
   "editor": {
     "hard_tabs": true,
     "tab_size": 4,
-    "indent_type": "Tabs"
+    "auto_indent": false,
+    "use_on_type_format": false,
+  },
+  "Lua": {
+    "hard_tabs": true,
+    "tab_size": 4,
+    "auto_indent": false,
   },
   "git": {
     "inline_blame": {

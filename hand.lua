@@ -6,11 +6,11 @@ local Card = require 'card'
 local Pile = require 'pile'
 local Util = require 'util'
 
-
 ---@class (exact) Hand: Pile
 ---@field __index Hand
 ---@field __tostring function
 ---@field size integer
+---@field fanFactor number
 ---@field sel PokerHandInfo
 ---@field new function
 ---@field type string 'bot'|'ape'
@@ -19,6 +19,7 @@ local Util = require 'util'
 ---@field cardDragged function(c:Card)
 ---@field fan function
 ---@field sort function
+---@field setSize function
 ---@field getWidth function
 ---@field getRect function
 ---@field repositionCards function
@@ -118,8 +119,8 @@ function Hand:getWidth()
 	-- 		return 0
 	-- end
 	-- Hand piles need space for .size + 1 cards
-	-- return (#self.cards - 1) * _G.SETTINGS.cardWidth * 0.75 + _G.SETTINGS.cardWidth
-	return self.size * _G.SETTINGS.cardWidth * 0.75 + _G.SETTINGS.cardWidth
+	-- return (#self.cards - 1) * _G.SETTINGS.cardWidth * self.fanFactor + _G.SETTINGS.cardWidth
+	return self.size * _G.SETTINGS.cardWidth * self.fanFactor + _G.SETTINGS.cardWidth
 end
 
 function Hand:getRect()
@@ -154,7 +155,7 @@ function Hand:fan()
 			y = y - (_G.SETTINGS.cardHeight * 0.15)
 		end
 		c:transitionTo(x, y)
-		x = x + (_G.SETTINGS.cardWidth * 0.75)
+		x = x + (_G.SETTINGS.cardWidth * self.fanFactor)
 	end
 end
 
@@ -173,6 +174,14 @@ function Hand:sort()
 			return a.ord > b.ord
 		end)
 	self:fan()
+end
+
+---@param n integer
+function Hand:setSize(n)
+	self.size = n
+	-- fanFactor could be computed based on Hand size
+	-- for now, 0.75 is good up to Hand size 10
+	self.fanFactor = 0.75
 end
 
 ---@return integer

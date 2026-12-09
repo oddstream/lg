@@ -11,11 +11,11 @@ setmetatable(Label, {__index = Widget})
 
 ---@param o table
 function Label.new(o)
-    o = Widget.new(o)
-    o.width = o.width or _G.SETTINGS.cardHeight
-    o.height = o.height or _G.SETTINGS.cardWidth / 2
+	o = Widget.new(o)
+	o.width = o.width or _G.SETTINGS.cardHeight
+	o.height = o.height or _G.SETTINGS.cardWidth / 2
 	o.backColor = o.backColor or ''
-    o.foreColor = o.foreColor or 'CornflowerBlue'
+	o.foreColor = o.foreColor or 'CornflowerBlue'
 	o.state = o.state or 'enabled'
 	return setmetatable(o, Label)
 end

@@ -11,11 +11,11 @@ setmetatable(Titlebar, {__index = Widget})
 
 ---@param o table
 function Titlebar.new(o)
-    o = Widget.new(o)
-    o.width = o.width or 1024
-    o.height = o.height or _G.SETTINGS.cardWidth / 2
+	o = Widget.new(o)
+	o.width = o.width or 1024
+	o.height = o.height or _G.SETTINGS.cardWidth / 2
 	o.backColor = o.backColor or 'Black'
-    o.foreColor = o.foreColor or 'Ivory'
+	o.foreColor = o.foreColor or 'Ivory'
 	o.state = o.state or 'enabled'
 	return setmetatable(o, Titlebar)
 end

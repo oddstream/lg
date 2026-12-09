@@ -12,6 +12,7 @@ local Scene = require 'scene'
 local Pile = require 'pile'
 local Stock = require 'stock'
 local Discard = require 'discard'
+local Stash = require 'stash'
 local Hand = require 'hand'
 local Card = require 'card'
 local Util = require 'util'
@@ -63,6 +64,7 @@ require 'colors'
 ---@field draw function
 ---@field stock Stock
 ---@field discard Discard
+---@field stash Pile
 ---@field botHand Hand
 ---@field apeHand Hand
 
@@ -78,6 +80,7 @@ function Baize.new(packs)
 	-- kludge: temporary dummy rect and layout
 	-- to place stock and cards in center of screen
 	local r = {x=0, y=0, width=love.graphics.getWidth(), height=love.graphics.getHeight()}
+
 	o.stock = Stock.new()
 	o.stock:layout(r)
 	o.stock:fill(packs)
@@ -85,12 +88,15 @@ function Baize.new(packs)
 	o.discard = Discard.new()
 	o.discard:layout(r)
 
+	o.stash = Stash.new()
+	o.stash:layout(r)
+
 	o.botHand = Hand.new('bot')
 	o.botHand:layout(r)
 	o.apeHand = Hand.new('ape')
 	o.apeHand:layout(r)
 
-	o.allPiles = { o.stock, o.discard, o.botHand, o.apeHand }
+	o.allPiles = { o.stock, o.discard, o.stash, o.botHand, o.apeHand }
 
 	o.buttons = {}
 	if love.system.getOS() == 'Android' then
@@ -276,9 +282,9 @@ function Baize:unload()
 end
 
 function Baize:recall()
-	-- recall all cards from all piles (not stock)
-	for _, p in ipairs({self.botHand, self.discard, self.apeHand}) do
-		while #p.cards > 0 do
+	-- recall all cards from all piles (not stock) to stock
+	for _, p in ipairs({self.stash, self.botHand, self.discard, self.apeHand}) do
+		while not next(p.cards) do
 			self.stock:push(p:pop())
 		end
 	end

@@ -28,9 +28,7 @@ _G.SETTINGS = {
 _G.SETTINGS.resize = function(ww, wh)
 	_G.SETTINGS.cardHeight = wh / 6
 	_G.SETTINGS.cardWidth = _G.SETTINGS.cardHeight / _G.SETTINGS.cardRatioPortrait
-	-- _G.SETTINGS.cardWidth = ww / 14
-	-- _G.SETTINGS.cardHeight = _G.SETTINGS.cardWidth * _G.SETTINGS.cardRatioPortrait
-	_G.SETTINGS.cardRoundness = _G.SETTINGS.cardWidth / 10
+	_G.SETTINGS.cardRoundness = _G.SETTINGS.cardWidth / 12	--- make constant bigger to get rounder card corners
 	_G.SETTINGS.cardRadius = _G.SETTINGS.cardWidth / _G.SETTINGS.cardRatioPortrait / _G.SETTINGS.cardRoundness
 	_G.cardFaceTextures, _G.cardBackTexture, _G.cardShadowTexture = cardTextureFactory()
 end
