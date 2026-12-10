@@ -193,7 +193,7 @@ end
 ---@param to Pile
 function Jinn:notifyCardMove(card, from, to)
     if self.state == 'apePlayOrDraw'
-        and (from == self.baize.stock or from == self.baize.discard)
+        and (from == self.baize.stock or from == self.baize.discard or from == self.baize.stash)
         and to == self.baize.apeHand
     then
         self:apeHandChanged()

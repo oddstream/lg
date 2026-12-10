@@ -16,10 +16,12 @@ local Card = require 'card'
 ---@field height integer
 ---@field cards Card[]
 ---@field new function
+---@field shuffle function
 ---@field peek function
 ---@field pop function
 ---@field push function
 ---@field pushFront function
+---@field remove function
 ---@field cardDragged function(c:Card)
 ---@field removeCard function(c:Card)
 ---@field insertCard function(c:Card)
@@ -56,6 +58,17 @@ end
 function Pile.new()
     local o = {x=0, y=0, width=_G.SETTINGS.cardWidth, height=_G.SETTINGS.cardHeight, cards={}}
     return setmetatable(o, Pile)
+end
+
+function Pile:shuffle()
+    -- https://en.wikipedia.org/wiki/Shuffling
+    -- https://en.wikipedia.org/wiki/Fisher%E2%80%93Yates_shuffle
+    for i = #self.cards, 2, -1 do
+        local j = math.random(i)
+        if i ~= j then
+            self.cards[i], self.cards[j] = self.cards[j], self.cards[i]
+        end
+    end
 end
 
 ---@return Card
@@ -165,6 +178,8 @@ function Pile:tapped(c)
 end
 ]]
 
+---@param c Card
+---@return integer|nil
 function Pile:indexOf(c)
     for i, card in ipairs(self.cards) do
         if card == c then

@@ -13,7 +13,7 @@ _G.SETTINGS = {
     cardRoundness = 200 / 10,
     cardRadius = 200 / 1.39 / 10,    -- cardWidth / 10
 
-    aniSpeed = 2.0,
+    aniSpeed = 1.0,
 
     cardColors = {
         -- ['♦'] = 'Crimson',
@@ -22,7 +22,10 @@ _G.SETTINGS = {
         -- ['♣'] = 'Black',
         ['♣'] = 'MidnightBlue',
         ['♠'] = 'Black',
-    }
+    },
+
+    shopSize = 3,   -- number of cards to display in card shop
+    shopMarkup = 5, -- multiply by card value
 }
 
 _G.SETTINGS.resize = function(ww, wh)

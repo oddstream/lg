@@ -15,6 +15,7 @@ local Discard = require 'discard'
 local Stash = require 'stash'
 local Hand = require 'hand'
 local Card = require 'card'
+local Cardshop = require 'cardshop'
 local util = require 'util'
 local jinn = require 'jinn'
 
@@ -112,6 +113,53 @@ function Baize.new(packs)
         })
         table.insert(o.buttons, o.quitButton)
     end
+
+    o.cardshopButton = Button.new({
+        state = 'disabled',
+        text = 'Shop',
+        radiusFactor = 2,
+        backColor = 'CornflowerBlue',
+        foreColor = 'Ivory',
+        statemap = {
+            ['setup']           = 'disabled',
+            ['gameover']        = 'disabled',
+            ['apePlayOrDraw']   = function()
+                if #o.stash.cards >= _G.SETTINGS.shopSize then
+                    return 'enabled'
+                else
+                    return 'disabled'
+                end
+            end,
+            ['apeDiscard']      = 'disabled',
+            ['botPlayOrDraw']   = 'disabled',
+            ['botDiscard']      = 'disabled',
+            ['cashout']         = 'disabled',
+        },
+        fn = function()
+            TransitionToScene(Cardshop.new(o.stash,
+                function(c)
+                    -- log.info('card returned is', c)
+                    local idx = o.stash:indexOf(c)
+                    assert(idx)
+                    o.stash:remove(idx)
+                    o.apeHand:push(c)
+                    o.jinn:notifyCardMove(c, o.stash, o.apeHand)
+                    -- o.jinn setState apeDiscard handled by notifyCardMove
+                    local cost = c:value() * _G.SETTINGS.shopMarkup
+                    o.jinn.apeScoreThisRound = o.jinn.apeScoreThisRound - cost
+                    Fly.new(o.apeHand,
+                        o.apeScoreLabel,
+                        string.format('-%d', cost),
+                        function()
+                            o.apeScoreLabel.text = string.format('Ape %d', o.jinn.apeScoreThisRound)
+                        end
+                    )
+                end)
+            )
+        end,
+    })
+    table.insert(o.buttons, o.cardshopButton)
+
     o.selectButton = Button.new({
         state = 'enabled',
         text = 'Select',
@@ -169,13 +217,13 @@ function Baize.new(packs)
         backColor = 'Gold',
         foreColor = 'Black',
         statemap = {
-            ['setup']			= 'hidden',
-            ['gameover']		= 'hidden',
-            ['apePlayOrDraw']	= 'hidden',
-            ['apeDiscard']		= 'hidden',
-            ['botPlayOrDraw']	= 'hidden',
-            ['botDiscard']		= 'hidden',
-            ['cashout']			= 'enabled',
+            ['setup']           = 'hidden',
+            ['gameover']        = 'hidden',
+            ['apePlayOrDraw']   = 'hidden',
+            ['apeDiscard']      = 'hidden',
+            ['botPlayOrDraw']   = 'hidden',
+            ['botDiscard']      = 'hidden',
+            ['cashout']         = 'enabled',
         },
         fn = function() o.jinn:cashout() end,
     })
@@ -213,13 +261,13 @@ function Baize.new(packs)
         foreColor = 'Ivory',
         state = 'enabled',
         statemap = {
-            ['setup']			= 'hidden',
-            ['gameover']		= 'hidden',
-            ['apePlayOrDraw']	= 'hidden',
-            ['apeDiscard']		= 'hidden',
-            ['botPlayOrDraw']	= 'hidden',
-            ['botDiscard']		= 'hidden',
-            ['cashout']			= 'enabled',
+            ['setup']           = 'hidden',
+            ['gameover']        = 'hidden',
+            ['apePlayOrDraw']   = 'hidden',
+            ['apeDiscard']      = 'hidden',
+            ['botPlayOrDraw']   = 'hidden',
+            ['botDiscard']      = 'hidden',
+            ['cashout']         = 'enabled',
         },
     })
 
@@ -239,13 +287,13 @@ function Baize.new(packs)
         foreColor = 'Ivory',
         state = 'enabled',
         statemap = {
-            ['setup']			= 'hidden',
-            ['gameover']		= 'hidden',
-            ['apePlayOrDraw']	= 'enabled',
-            ['apeDiscard']		= 'enabled',
-            ['botPlayOrDraw']	= 'hidden',
-            ['botDiscard']		= 'hidden',
-            ['cashout']			= 'hidden',
+            ['setup']           = 'hidden',
+            ['gameover']        = 'hidden',
+            ['apePlayOrDraw']   = 'enabled',
+            ['apeDiscard']      = 'enabled',
+            ['botPlayOrDraw']   = 'hidden',
+            ['botDiscard']      = 'hidden',
+            ['cashout']         = 'hidden',
         },
     })
     o.allLabels = {
@@ -637,6 +685,15 @@ function Baize:resize(w, h)
             r.y + self.quitButton.radius + gap
         )
     end
+
+    -- cardshop button to right of discard pile
+    self.cardshopButton:resize(w, h)
+    local dx, dy, dw, dh = self.discard:getRect()
+    self.cardshopButton:setPosition(
+        dx + dw + (_G.SETTINGS.cardWidth * 0.75) + (self.cardshopButton.radius / 2),
+        dy + dh / 2
+    )
+
     -- play, cashout buttons sit at bottom of the screen/rectangle
     for _, b in ipairs({self.playButton, self.cashoutButton}) do
         b:resize(w, h)	-- recalc radius

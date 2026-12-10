@@ -12,7 +12,6 @@ local util = require 'util'
 ---@field smallFont love.Font
 ---@field new function
 ---@field fill function
----@field shuffle function
 ---@field layout function(r:Rect)
 ---@field drawBling function
 
@@ -48,17 +47,6 @@ function Stock:fill(packs)
                 Pile.push(self, c)
                 -- card owner is assigned in Pile.push
             end
-        end
-    end
-end
-
-function Stock:shuffle()
-    -- https://en.wikipedia.org/wiki/Shuffling
-    -- https://en.wikipedia.org/wiki/Fisher%E2%80%93Yates_shuffle
-    for i = #self.cards, 2, -1 do
-        local j = math.random(i)
-        if i ~= j then
-            self.cards[i], self.cards[j] = self.cards[j], self.cards[i]
         end
     end
 end
