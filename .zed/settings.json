@@ -4,15 +4,21 @@
 // see the documentation: https://zed.dev/docs/configuring-zed#settings-files
 {
   "editor": {
-    "hard_tabs": true,
+    "hard_tabs": false,
     "tab_size": 4,
-    "auto_indent": false,
-    "use_on_type_format": false,
+    "auto_indent": true,
   },
   "Lua": {
-    "hard_tabs": true,
+    "hard_tabs": false,
     "tab_size": 4,
-    "auto_indent": false,
+    "auto_indent": true,
+    "indent_guides": {
+      "enabled": true,
+      "line_width": 1,                  // Width of guides in pixels [1-10]
+      "active_line_width": 1,           // Width of active guide in pixels [1-10]
+      "coloring": "fixed",              // disabled, fixed, indent_aware
+      "background_coloring": "disabled" // disabled, indent_aware
+    },
   },
   "git": {
     "inline_blame": {

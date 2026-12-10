@@ -41,72 +41,72 @@ Pile.__index = Pile
 
 ---@return string
 function Pile:__tostring()
-	return string.format('pile(%d)', #self.cards)
+    return string.format('pile(%d)', #self.cards)
 end
 
 function Pile:log()
-	local str = ''
-	for _, c in ipairs(self.cards) do
-		str = str .. tostring(c)
-	end
-	log.info(str)
+    local str = ''
+    for _, c in ipairs(self.cards) do
+        str = str .. tostring(c)
+    end
+    log.info(str)
 end
 
 ---@return Pile
 function Pile.new()
-	local o = {x=0, y=0, width=_G.SETTINGS.cardWidth, height=_G.SETTINGS.cardHeight, cards={}}
-	return setmetatable(o, Pile)
+    local o = {x=0, y=0, width=_G.SETTINGS.cardWidth, height=_G.SETTINGS.cardHeight, cards={}}
+    return setmetatable(o, Pile)
 end
 
 ---@return Card
 function Pile:peek()
-	return self.cards[#self.cards]
+    return self.cards[#self.cards]
 end
 
 ---@return Card
 function Pile:pop()
-	local c = table.remove(self.cards)
-	if c then
-		c.owner = nil
-	end
-	return c
+    local c = table.remove(self.cards)
+    if c then
+        c.owner = nil
+    end
+    return c
 end
 
 ---@param c Card
 function Pile:push(c)
-	assert(self.cards)
-	assert(Card.isCard(c))
-	table.insert(self.cards, c)
-	c.owner = self
-	c:transitionTo(self.x, self.y)
+    assert(self.cards)
+    assert(Card.isCard(c))
+    table.insert(self.cards, c)
+    c.owner = self
+    c:transitionTo(self.x, self.y)
 end
 
 ---@param c Card
 function Pile:pushFront(c)
-	assert(self.cards)
-	assert(Card.isCard(c))
-	table.insert(self.cards, 1, c)
-	c.owner = self
-	c:transitionTo(self.x, self.y)
+    assert(self.cards)
+    assert(Card.isCard(c))
+    table.insert(self.cards, 1, c)
+    c.owner = self
+    c:transitionTo(self.x, self.y)
 end
 
 ---@param i integer|string
 ---@return Card
 function Pile:remove(i)
-	local card
-	if type(i) == 'number' then
-		card = table.remove(self.cards, i)
-	elseif type(i) == 'string' then
-		for j, c in ipairs(self.cards) do
-			if c.textureId == i then
-				card = table.remove(self.cards, j)
-			end
-		end
-	else
-		assert(false, 'remove argument must be number or string, not', type(i))
-	end
-	if card then card.owner = nil end
-	return card
+    local card
+    if type(i) == 'number' then
+        card = table.remove(self.cards, i)
+    elseif type(i) == 'string' then
+        for j, c in ipairs(self.cards) do
+            if c.textureId == i then
+                card = table.remove(self.cards, j)
+            end
+        end
+    else
+        assert(false, 'remove argument must be number or string, not', type(i))
+    end
+    if card then card.owner = nil end
+    return card
 end
 
 ---@return number
@@ -114,100 +114,100 @@ end
 ---@return number
 ---@return number
 function Pile:getRect()
-	return self.x, self.y, _G.SETTINGS.cardWidth, _G.SETTINGS.cardHeight
+    return self.x, self.y, _G.SETTINGS.cardWidth, _G.SETTINGS.cardHeight
 end
 
 ---@param x integer
 ---@param y integer
 function Pile:setPosition(x, y)
-	self.x = x
-	self.y = y
-	-- self:repositionCards()
-	self:fan()
+    self.x = x
+    self.y = y
+    -- self:repositionCards()
+    self:fan()
 end
 
 ---@param c Card, still in it's owning pile
 function Pile:cardDragged(c)
-	assert(Card.isCard(c))
-	log.info(self, c, 'dragging going on in base Pile class')
-	-- do nothing for now, but subclasses can override this to handle card being dragged over them
+    assert(Card.isCard(c))
+    log.info(self, c, 'dragging going on in base Pile class')
+    -- do nothing for now, but subclasses can override this to handle card being dragged over them
 end
 
 ---@param c Card, still in it's owning pile
 function Pile:removeCard(c)
-	-- default behaviour, pop, good for stock and discard piles
-	-- can be overriden by subclasses
-	assert(self:peek()==c)
-	self:pop()
+    -- default behaviour, pop, good for stock and discard piles
+    -- can be overriden by subclasses
+    assert(self:peek()==c)
+    self:pop()
 end
 
 ---@param c Card
 function Pile:insertCard(c)
-	-- default behaviour, push, good for stock and discard piles
-	-- can be overriden by subclasses
-	self:push(c)
+    -- default behaviour, push, good for stock and discard piles
+    -- can be overriden by subclasses
+    self:push(c)
 end
 
 function Pile:fan()
-	for _, c in ipairs(self.cards) do
-		c:transitionTo(self.x, self.y)
-	end
+    for _, c in ipairs(self.cards) do
+        c:transitionTo(self.x, self.y)
+    end
 end
 
 function Pile:sort()
-	-- do nothing, cards are stacked on top of each other
+    -- do nothing, cards are stacked on top of each other
 end
 
 --[[
 ---@param c Card
 function Pile:tapped(c)
-	-- do nothing, handled by sublasses
+    -- do nothing, handled by sublasses
 end
 ]]
 
 function Pile:indexOf(c)
-	for i, card in ipairs(self.cards) do
-		if card == c then
-			return i
-		end
-	end
-	return nil
+    for i, card in ipairs(self.cards) do
+        if card == c then
+            return i
+        end
+    end
+    return nil
 end
 
 function Pile:repositionCards()
-	-- log.trace('Pile:repositionCards() to', self.x, self.y)
-	assert(type(self.x)=='number')
-	assert(type(self.y)=='number')
-	for _, c in ipairs(self.cards) do
-		c:setPosition(self.x, self.y)
-	end
+    -- log.trace('Pile:repositionCards() to', self.x, self.y)
+    assert(type(self.x)=='number')
+    assert(type(self.y)=='number')
+    for _, c in ipairs(self.cards) do
+        c:setPosition(self.x, self.y)
+    end
 end
 
 ---@param dt_seconds number
 function Pile:update(dt_seconds)
-	for _, c in ipairs(self.cards) do
-		c:update(dt_seconds)
-	end
+    for _, c in ipairs(self.cards) do
+        c:update(dt_seconds)
+    end
 end
 
 ---@param r Rect
 function Pile:layout(r)
-	-- do nothing, leave to subclasses
+    -- do nothing, leave to subclasses
 end
 
 ---@param w integer
 ---@param h integer
 function Pile:resize(w, h)
-	self.width = _G.SETTINGS.cardWidth
-	self.height = _G.SETTINGS.cardHeight
+    self.width = _G.SETTINGS.cardWidth
+    self.height = _G.SETTINGS.cardHeight
 end
 
 function Pile:draw()
-	-- do nothing, leave to subclasses
+    -- do nothing, leave to subclasses
 end
 
 function Pile:drawBling()
-	-- do nothing, leave to subclasses
+    -- do nothing, leave to subclasses
 end
 
 return Pile

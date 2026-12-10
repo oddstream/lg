@@ -17,7 +17,7 @@
     "editor.fontLigatures": true,
     "editor.minimap.enabled": false,
     "editor.fontSize": 16,
-	"editor.insertSpaces": false,
+	"editor.insertSpaces": true,
     "editor.detectIndentation": false,
     "editor.tabSize": 4,
     "git.confirmSync": false,
@@ -27,5 +27,15 @@
 	"Lua.workspace.library": [
 		"${3rd}/love2d/library"
 	],
-	"Lua.workspace.checkThirdParty": false
+	"Lua.workspace.checkThirdParty": false,
+    "editor.tokenColorCustomizations": {
+        "textMateRules": [
+        {
+            "scope": "comment",
+            "settings": {
+               "fontStyle": "italic"
+            }
+        }
+    ]
+    }, 
 }

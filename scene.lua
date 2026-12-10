@@ -19,17 +19,17 @@ Scene.__index = Scene
 
 ---@param name string
 function Scene.new(name)
-	local o = {}
-	o.name = name
-	return setmetatable(o, Scene)
+    local o = {}
+    o.name = name
+    return setmetatable(o, Scene)
 end
 
 function Scene:load()
-	-- override in subclass
+    -- override in subclass
 end
 
 function Scene:unload()
-	-- override in subclass
+    -- override in subclass
 end
 
 ---@param x number
@@ -38,7 +38,7 @@ end
 ---@param istouch boolean
 ---@param presses number
 function Scene:mousePressed(x, y, button, istouch, presses)
-	-- override in subclass
+    -- override in subclass
 end
 
 ---@param x number
@@ -47,7 +47,7 @@ end
 ---@param dy number
 ---@param istouch boolean
 function Scene:mouseMoved(x, y, dx, dy, istouch)
-	-- override in subclass
+    -- override in subclass
 end
 
 ---@param x number
@@ -56,27 +56,27 @@ end
 ---@param istouch boolean
 ---@param presses number
 function Scene:mouseReleased(x, y, button, istouch, presses)
-	-- override in subclass
+    -- override in subclass
 end
 
 ---@param key string
 function Scene:keyPressed(key)
-	-- override in subclass
+    -- override in subclass
 end
 
 ---@param w number
 ---@param h number
 function Scene:resize(w, h)
-	-- override in subclass
+    -- override in subclass
 end
 
 ---@param dt_seconds number
 function Scene:update(dt_seconds)
-	-- override in subclass
+    -- override in subclass
 end
 
 function Scene:draw()
-	-- override in subclass
+    -- override in subclass
 end
 
 return Scene

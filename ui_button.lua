@@ -1,7 +1,7 @@
 -- ui_button.lua
 
 local Widget = require 'ui_widget'
-local Util = require 'util'
+local util = require 'util'
 
 ---@class Button : Widget
 ---@field text string
@@ -16,68 +16,68 @@ setmetatable(Button, {__index = Widget})
 
 ---@param o table
 function Button.new(o)
-	o = Widget.new(o)
-	return setmetatable(o, Button)
+    o = Widget.new(o)
+    return setmetatable(o, Button)
 end
 
 ---@param x number
 ---@param y number
 ---@return boolean
 function Button:isPointOver(x, y)
-	if self.state == 'disabled' or self.state == 'hidden' then return false end
-	local d = Util.distance(self.x, self.y, x, y)
-	return d <= self.radius
-	-- return Util.inRect(x, y, self:getRect())
+    if self.state == 'disabled' or self.state == 'hidden' then return false end
+    local d = util.distance(self.x, self.y, x, y)
+    return d <= self.radius
+    -- return util.inRect(x, y, self:getRect())
 end
 
 ---@param w number
 ---@param h number
 function Button:resize(w, h)
-	self.radius = _G.SETTINGS.cardWidth / self.radiusFactor
+    self.radius = _G.SETTINGS.cardWidth / self.radiusFactor
 end
 
 function Button:draw()
-	if self.state == 'hidden' then return end
+    if self.state == 'hidden' then return end
 
-	local x, y = self.x, self.y
-	if self.state == 'pressed' then
-		x = x + 4
-		y = y + 4
-	end
+    local x, y = self.x, self.y
+    if self.state == 'pressed' then
+        x = x + 4
+        y = y + 4
+    end
 
-	local backColor
-	if self.state == 'disabled' then
-		backColor = 'UiGrayedOut'
-	elseif not Util.isColor(self.backColor) then
-		backColor = 'UiBackground'
-	else
-		backColor = self.backColor
-	end
+    local backColor
+    if self.state == 'disabled' then
+        backColor = 'UiGrayedOut'
+    elseif not util.isColor(self.backColor) then
+        backColor = 'UiBackground'
+    else
+        backColor = self.backColor
+    end
 
-	if self.state == 'enabled' then
-		love.graphics.setColor(0, 0, 0, 0.25)	-- shadow
-		love.graphics.circle('fill', x + 4, y + 4, self.radius)
-	end
+    if self.state == 'enabled' then
+        love.graphics.setColor(0, 0, 0, 0.25)	-- shadow
+        love.graphics.circle('fill', x + 4, y + 4, self.radius)
+    end
 
-	Util.setColor(backColor)
-	love.graphics.circle('fill', x, y, self.radius)
+    util.setColor(backColor)
+    love.graphics.circle('fill', x, y, self.radius)
 
-	if self.text then
-		love.graphics.setFont(_G.UI_FONT)
-		
-		local foreColor
-		if Util.isColor(self.foreColor) then
-			foreColor = self.foreColor
-		else
-			foreColor = 'UiForeground'
-		end
-		Util.setColor(foreColor)
-		-- center the text in the circle
-		local textY = y - _G.UI_FONT:getHeight() / 2
-		love.graphics.printf(self.text, x - self.radius, textY, self.radius * 2, "center")
-	end
+    if self.text then
+        love.graphics.setFont(_G.UI_FONT)
 
-	love.graphics.setColor(1, 1, 1, 1)
+        local foreColor
+        if util.isColor(self.foreColor) then
+            foreColor = self.foreColor
+        else
+            foreColor = 'UiForeground'
+        end
+        util.setColor(foreColor)
+        -- center the text in the circle
+        local textY = y - _G.UI_FONT:getHeight() / 2
+        love.graphics.printf(self.text, x - self.radius, textY, self.radius * 2, "center")
+    end
+
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 return Button

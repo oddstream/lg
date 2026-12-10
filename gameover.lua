@@ -1,6 +1,6 @@
 -- gameover.lua
 
-local Util = require 'util'
+local util = require 'util'
 
 local Scene = require 'scene'
 local Button = require 'ui_button'
@@ -129,7 +129,7 @@ end
 function Gameover:draw()
 	-- create gradient canvas here so that it is recreated on resize
 	if self.backgroundCanvas == nil then
-		self.backgroundCanvas = Util.createGradientCanvas(_G.COLORS.DarkGreen)
+		self.backgroundCanvas = util.createGradientCanvas(_G.COLORS.DarkGreen)
 	end
 	love.graphics.draw(self.backgroundCanvas, 0, 0)
 
@@ -143,4 +143,3 @@ function Gameover:draw()
 end
 
 return Gameover
-

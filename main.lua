@@ -3,7 +3,7 @@
 -- Local Lua Debugger extension by Tom Blind
 -- search "lua love2d debugger in vscode"
 if arg[2] == "debug" then
-	require("lldebugger").start()
+    require("lldebugger").start()
 end
 
 require 'settings'
@@ -14,7 +14,11 @@ require 'cardfactory'
 local scenes = require 'scenes'
 local splash = require 'splash'
 
-local Util = require 'util'
+local util = require 'util'
+
+-- for k, v in pairs(package.loaded) do
+-- 	print(k, v)
+-- end
 
 ---@type love.Canvas[]
 _G.cardFaceTextures = {}
@@ -33,10 +37,10 @@ _G.cardShadowTexture = {}
 _G.ALLSUITS = { '♣', '♦', '♥', '♠' }
 
 _G.SUIT2STRING = {
-	 ['♣'] = 'Club',
-	 ['♦'] = 'Diamond',
-	 ['♥'] = 'Heart',
-	 ['♠'] = 'Spade'
+     ['♣'] = 'Club',
+     ['♦'] = 'Diamond',
+     ['♥'] = 'Heart',
+     ['♠'] = 'Spade'
 }
 
 ---@type integer[]
@@ -67,50 +71,50 @@ _G.UI_FONT = nil
 local scenesObject
 
 function TransitionToScene(scene)
-	assert(scene and type(scene) == "table" and type(scene.name) == "string", "Invalid scene object")
-	scenesObject:push(scene)
+    assert(scene and type(scene) == "table" and type(scene.name) == "string", "Invalid scene object")
+    scenesObject:push(scene)
 end
 
 function PopScene()
-	scenesObject:pop()
-	scenesObject:resize(love.graphics.getWidth(), love.graphics.getHeight())
+    scenesObject:pop()
+    scenesObject:resize(love.graphics.getWidth(), love.graphics.getHeight())
 end
 
 ---@return love.ImageData
 local function createWindowIcon()
-	local size = 32	-- small size let the OS fuzz it up
-	local heart = '♥'
-	local canvas = love.graphics.newCanvas(size, size)
-	love.graphics.setCanvas(canvas)	-- direct drawing operations to the canvas
-	Util.setColor('HotPink')
-	local fnt = love.graphics.newFont(_G.SUIT_FONT_NAME, size)
-	love.graphics.setFont(fnt)
-	local w, h = fnt:getWidth(heart), fnt:getHeight()
-	love.graphics.print(heart, size/2 - w/2, size/2 - h/2)
-	love.graphics.setCanvas()	-- reset render target to the screen
-	return canvas:newImageData()
+    local size = 32	-- small size let the OS fuzz it up
+    local heart = '♥'
+    local canvas = love.graphics.newCanvas(size, size)
+    love.graphics.setCanvas(canvas)	-- direct drawing operations to the canvas
+    util.setColor('HotPink')
+    local fnt = love.graphics.newFont(_G.SUIT_FONT_NAME, size)
+    love.graphics.setFont(fnt)
+    local w, h = fnt:getWidth(heart), fnt:getHeight()
+    love.graphics.print(heart, size/2 - w/2, size/2 - h/2)
+    love.graphics.setCanvas()	-- reset render target to the screen
+    return canvas:newImageData()
 end
 
 ---@param args table
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.load(args)
-	math.randomseed(os.time())
-	-- print(love.filesystem.getUserDirectory())	-- /home/gilbert/
-	-- print(love.filesystem.getIdentity())		-- ginpoker
-	-- print(love.system.getOS())					-- Linux
+    math.randomseed(os.time())
+    -- print(love.filesystem.getUserDirectory())	-- /home/gilbert/
+    -- print(love.filesystem.getIdentity())		-- ginpoker
+    -- print(love.system.getOS())					-- Linux
 
-	-- love.window.setIcon(createWindowIcon())	-- no effect on Linux, GNOME 48
+    -- love.window.setIcon(createWindowIcon())	-- no effect on Linux, GNOME 48
 
-	scenesObject = scenes.new()
+    scenesObject = scenes.new()
 
-	local ww, wh, _ = love.window.getMode()
-	-- log.trace('load, initial window size', ww, wh)
-	_G.SETTINGS.resize(ww, wh)
-	_G.cardFaceTextures, _G.cardBackTexture, _G.cardShadowTexture = cardTextureFactory()
-	assert(_G.cardFaceTextures)
-	assert(type(_G.cardFaceTextures) == 'table')
-	assert(_G.cardFaceTextures[string.format('%02u%s', 2, '♠')])
-	TransitionToScene(splash.new())
+    local ww, wh, _ = love.window.getMode()
+    -- log.trace('load, initial window size', ww, wh)
+    _G.SETTINGS.resize(ww, wh)
+    _G.cardFaceTextures, _G.cardBackTexture, _G.cardShadowTexture = cardTextureFactory()
+    assert(_G.cardFaceTextures)
+    assert(type(_G.cardFaceTextures) == 'table')
+    assert(_G.cardFaceTextures[string.format('%02u%s', 2, '♠')])
+    TransitionToScene(splash.new())
 end
 
 ---@param x number
@@ -120,7 +124,7 @@ end
 ---@param presses number
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.mousepressed(x, y, button, istouch, presses)
-	scenesObject:mousePressed(x, y, button, istouch, presses)
+    scenesObject:mousePressed(x, y, button, istouch, presses)
 end
 
 ---@param x number
@@ -130,7 +134,7 @@ end
 ---@param istouch boolean
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.mousemoved(x, y, dx, dy, istouch)
-	scenesObject:mouseMoved(x, y, dx, dy, istouch)
+    scenesObject:mouseMoved(x, y, dx, dy, istouch)
 end
 
 ---@param x number
@@ -140,29 +144,29 @@ end
 ---@param presses number
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.mousereleased(x, y, button, istouch, presses)
-	scenesObject:mouseReleased(x, y, button, istouch, presses)
+    scenesObject:mouseReleased(x, y, button, istouch, presses)
 end
 
 ---@param key string
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.keypressed(key)
-	-- print('keypressed', key)
-	scenesObject:keyPressed(key)
+    -- print('keypressed', key)
+    scenesObject:keyPressed(key)
 end
 
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.resize(w, h)
-	_G.SETTINGS.resize(w, h)
-	scenesObject:resize(w, h)
+    _G.SETTINGS.resize(w, h)
+    scenesObject:resize(w, h)
 end
 
 ---@param dt_seconds number
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.update(dt_seconds)
-	scenesObject:update(dt_seconds)
+    scenesObject:update(dt_seconds)
 end
 
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.draw()
-	scenesObject:draw()
+    scenesObject:draw()
 end

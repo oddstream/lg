@@ -9,10 +9,10 @@ local Util = {}
 ---@param v number
 ---@return number
 function Util.smoothstep(A, B, v)
-	-- see http://sol.gfxile.net/interpolation/
-	if v > 1.0 then v = 1.0 end
-	v = (v) * (v) * (3.0 - 2.0 * (v));
-	return (B * v) + (A * (1.0 - v));
+    -- see http://sol.gfxile.net/interpolation/
+    if v > 1.0 then v = 1.0 end
+    v = (v) * (v) * (3.0 - 2.0 * (v));
+    return (B * v) + (A * (1.0 - v));
 end
 
 ---@param A number
@@ -20,10 +20,10 @@ end
 ---@param v number
 ---@return number
 function Util.smootherstep(A, B, v)
-	-- see http://sol.gfxile.net/interpolation/
-	if v > 1.0 then v = 1.0 end
-	v = (v) * (v) * (v) * ((v)*((v) * 6.0 - 15.0) + 10.0);
-	return (B * v) + (A * (1.0 - v));
+    -- see http://sol.gfxile.net/interpolation/
+    if v > 1.0 then v = 1.0 end
+    v = (v) * (v) * (v) * ((v)*((v) * 6.0 - 15.0) + 10.0);
+    return (B * v) + (A * (1.0 - v));
 end
 
 ---@param start number
@@ -31,11 +31,11 @@ end
 ---@param factor number
 ---@return number
 function Util.lerp(start, finish, factor)
-	-- return start*(1-factor) + finish*factor
-	-- Precise method, which guarantees start = finish when factor = 1.
-	-- https://en.wikipedia.org/wiki/Linear_interpolation
-	if factor > 1.0 then factor = 1.0 end
-	return (1 - factor) * start + factor * finish;
+    -- return start*(1-factor) + finish*factor
+    -- Precise method, which guarantees start = finish when factor = 1.
+    -- https://en.wikipedia.org/wiki/Linear_interpolation
+    if factor > 1.0 then factor = 1.0 end
+    return (1 - factor) * start + factor * finish;
 end
 
 ---The opposite of lerp. Instead of a range and a factor, we give a range and a value to find out the factor.
@@ -44,7 +44,7 @@ end
 ---@param value number
 ---@return number
 function Util.normalize(start, finish, value)
-	return (value - start) / (finish - start)
+    return (value - start) / (finish - start)
 end
 
 ---Converts a value from the scale [fromMin, fromMax] to a value from the scale[toMin, toMax]. It’s just the normalize and lerp functions working together.
@@ -55,7 +55,7 @@ end
 ---@param toMax number
 ---@return number
 function Util.mapValue(value, fromMin, fromMax, toMin, toMax)
-	return Util.lerp(toMin, toMax, Util.normalize(fromMin, fromMax, value))
+    return Util.lerp(toMin, toMax, Util.normalize(fromMin, fromMax, value))
 end
 
 ---@param value any
@@ -63,7 +63,7 @@ end
 ---@param max number
 ---@return number
 function Util.clamp(value, min, max)
-	return math.min(math.max(value, min), max)
+    return math.min(math.max(value, min), max)
 end
 
 ---returns the intersection area of two rectangles
@@ -77,9 +77,9 @@ end
 ---@param H number
 ---@return number
 function Util.overlapArea(x, y, w, h, X, Y, W, H)
-	local ox = math.max(0, math.min(x + w, X + W) - math.max(x, X));
-	local oy = math.max(0, math.min(y + h, Y + H) - math.max(y, Y));
-	return ox * oy;
+    local ox = math.max(0, math.min(x + w, X + W) - math.max(x, X));
+    local oy = math.max(0, math.min(y + h, Y + H) - math.max(y, Y));
+    return ox * oy;
 end
 
 ---finds the length of the hypotenuse between two points
@@ -89,62 +89,62 @@ end
 ---@param y2 number
 ---@return number
 function Util.distance(x1, y1, x2, y2)
-	return math.sqrt((x2 - x1)^2 + (y2 - y1)^2)
-	-- Alternatively, you can raise the sum of squares 
-	-- to the power of 0.5 instead of using math.sqrt
-	-- return ((x2 - x1)^2 + (y2 - y1)^2) ^ 0.5
+    return math.sqrt((x2 - x1)^2 + (y2 - y1)^2)
+    -- Alternatively, you can raise the sum of squares 
+    -- to the power of 0.5 instead of using math.sqrt
+    -- return ((x2 - x1)^2 + (y2 - y1)^2) ^ 0.5
 end
 
 ---@param color table
 ---@return love.Canvas
 function Util.createGradientCanvas(color)
-	local ww, wh, _ = love.window.getMode()
-	local ww2, wh2 = ww / 2, wh / 2
+    local ww, wh, _ = love.window.getMode()
+    local ww2, wh2 = ww / 2, wh / 2
 
-	local canvas = love.graphics.newCanvas(ww, wh)
-	love.graphics.setCanvas({canvas, stencil=true})	-- direct drawing operations to the canvas
+    local canvas = love.graphics.newCanvas(ww, wh)
+    love.graphics.setCanvas({canvas, stencil=true})	-- direct drawing operations to the canvas
 
-	local amount = 0.3333
-	local r, g, b, a = love.math.colorFromBytes(unpack(color))
-	local amt = 1.0 + amount
-	local frontColor = {r * amt, g * amt, b * amt, a}
-	amt = 1.0 - amount
-	local backColor = {r * amt, g * amt, b * amt, a}
+    local amount = 0.3333
+    local r, g, b, a = love.math.colorFromBytes(unpack(color))
+    local amt = 1.0 + amount
+    local frontColor = {r * amt, g * amt, b * amt, a}
+    amt = 1.0 - amount
+    local backColor = {r * amt, g * amt, b * amt, a}
 
-	love.gradient.draw(
-		function()
-			love.graphics.rectangle('fill', 0, 0, ww, wh)
-		end,
-		'radial',		-- gradient type
-		ww2, wh2,		-- center of shape
-		ww2, ww2,		-- width of shape
-		backColor,		-- back color
-		frontColor)		-- front color
+    love.gradient.draw(
+        function()
+            love.graphics.rectangle('fill', 0, 0, ww, wh)
+        end,
+        'radial',		-- gradient type
+        ww2, wh2,		-- center of shape
+        ww2, ww2,		-- width of shape
+        backColor,		-- back color
+        frontColor)		-- front color
 
-	love.graphics.setCanvas()
-	return canvas
+    love.graphics.setCanvas()
+    return canvas
 end
 
 ---@param colorName string
 ---@return boolean
 function Util.isColor(colorName)
-	return colorName and _G.COLORS[colorName]
+    return colorName and _G.COLORS[colorName]
 end
 
 ---@param colorName string
 ---@param alpha number | nil
 function Util.setColor(colorName, alpha)
-	assert(Util.isColor(colorName))
-	local r, g, b, a = love.math.colorFromBytes(unpack(_G.COLORS[colorName]))
-	a = alpha or a
-	love.graphics.setColor(r, g, b, a)
+    assert(Util.isColor(colorName))
+    local r, g, b, a = love.math.colorFromBytes(unpack(_G.COLORS[colorName]))
+    a = alpha or a
+    love.graphics.setColor(r, g, b, a)
 end
 
 ---@param ord number
 ---@param suit string
 ---@return string
 function Util.cardTextureId(ord, suit)
-	return string.format('%02u%s', ord, suit)
+    return string.format('%02u%s', ord, suit)
 end
 
 ---@param x number
@@ -155,7 +155,7 @@ end
 ---@param rh number
 ---@return boolean
 function Util.inRect(x, y, rx, ry, rw, rh)
-	return x >= rx and y >= ry and x < (rx + rw) and y < (ry + rh)
+    return x >= rx and y >= ry and x < (rx + rw) and y < (ry + rh)
 end
 
 ---@param text string
@@ -164,30 +164,30 @@ end
 ---@param w number
 ---@param h number
 function Util.printCentered(text, x, y, w, h)
-	assert(type(text)=='string')
-	local font = love.graphics.getFont()
-	if not font then return end
-	local tw = font:getWidth(text)
-	local th = font:getHeight()
-	love.graphics.print(text,
-		x + w/2 - tw/2,
-		y + h/2 - th/2)
+    assert(type(text)=='string')
+    local font = love.graphics.getFont()
+    if not font then return end
+    local tw = font:getWidth(text)
+    local th = font:getHeight()
+    love.graphics.print(text,
+        x + w/2 - tw/2,
+        y + h/2 - th/2)
 end
 
 ---@param c Card
 ---@return string
 function Util.card(c)
-	return _G.ORD2STRING[c.ord] .. c.suit
+    return _G.ORD2STRING[c.ord] .. c.suit
 end
 
 ---@param cards Card[]
 ---@return string
 function Util.cards(cards)
-	local str = ''
-	for _, c in ipairs(cards) do
-		str = str .. Util.card(c)
-	end
-	return str
+    local str = ''
+    for _, c in ipairs(cards) do
+        str = str .. Util.card(c)
+    end
+    return str
 end
 
 return Util

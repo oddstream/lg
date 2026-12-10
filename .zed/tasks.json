@@ -60,11 +60,11 @@
     // "hooks": ["create_worktree"]
   },
   {
-    "label": "Lua",
+    "label": "LÖVE",
     "command": "$HOME/love/love-11.5-x86_64.AppImage .",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
-    "show_summary": false,
-    "show_command": false,
+    "show_summary": true,
+    "show_command": true,
   }
 ]
