@@ -24,7 +24,7 @@ _G.SETTINGS = {
         ['♠'] = 'Black',
     },
 
-    shopSize = 3,   -- number of cards to display in card shop
+    shopSize = 10,  -- maximum number of cards to display in card shop
     shopMarkup = 5, -- multiply by card value
 }
 

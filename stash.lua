@@ -30,14 +30,14 @@ end
 
 function Stash:push(c)
     c:unselect()
-    c.invisible = true
+    c.hidden = true
     Pile.push(self, c)
 end
 
 ---@return Card
 function Stash:pop()
     local c = Pile.pop(self)
-    c.invisible = false
+    c.hidden = false
     return c
 end
 

@@ -92,12 +92,12 @@ function Hand:cardDragged(c)
     self:fan()
 end
 
+--- override default Pile behaviour to remove specific card from Hand
 ---@param c Card
 function Hand:removeCard(c)
     local idx = self:indexOf(c)
     assert(idx)
     table.remove(self.cards, idx)
-    -- self:sort()
 end
 
 ---@param c Card

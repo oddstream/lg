@@ -21,9 +21,9 @@ local Card = require 'card'
 ---@field pop function
 ---@field push function
 ---@field pushFront function
----@field remove function
----@field cardDragged function(c:Card)
+---@field removeByIndex function(i:integer)
 ---@field removeCard function(c:Card)
+---@field cardDragged function(c:Card)
 ---@field insertCard function(c:Card)
 ---@field fan function
 ---@field indexOf function(c:Card):integer|nil
@@ -103,23 +103,20 @@ function Pile:pushFront(c)
     c:transitionTo(self.x, self.y)
 end
 
----@param i integer|string
+---@param i integer
 ---@return Card
-function Pile:remove(i)
-    local card
-    if type(i) == 'number' then
-        card = table.remove(self.cards, i)
-    elseif type(i) == 'string' then
-        for j, c in ipairs(self.cards) do
-            if c.textureId == i then
-                card = table.remove(self.cards, j)
-            end
-        end
-    else
-        assert(false, 'remove argument must be number or string, not', type(i))
-    end
+function Pile:removeByIndex(i)
+    local card = table.remove(self.cards, i)
     if card then card.owner = nil end
     return card
+end
+
+---@param c Card, still in it's owning pile
+function Pile:removeCard(c)
+    -- default behaviour, pop, good for stock and discard piles
+    -- can be overriden by subclasses
+    assert(self:peek()==c)
+    self:pop()
 end
 
 ---@return number
@@ -144,14 +141,6 @@ function Pile:cardDragged(c)
     assert(Card.isCard(c))
     log.info(self, c, 'dragging going on in base Pile class')
     -- do nothing for now, but subclasses can override this to handle card being dragged over them
-end
-
----@param c Card, still in it's owning pile
-function Pile:removeCard(c)
-    -- default behaviour, pop, good for stock and discard piles
-    -- can be overriden by subclasses
-    assert(self:peek()==c)
-    self:pop()
 end
 
 ---@param c Card

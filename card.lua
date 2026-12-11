@@ -12,7 +12,7 @@ local util = require 'util'
 ---@field y integer
 ---@field prone boolean
 ---@field selected boolean
----@field invisible boolean
+---@field hidden boolean
 ---@field flipWidth number
 ---@field flipDirection number
 ---@field owner Pile
@@ -88,7 +88,7 @@ function Card.new(o)
     assert(type(o.x)=='number')
     assert(type(o.y)=='number')
 
-    o.invisible = false
+    o.hidden = false
     o.textureId = util.cardTextureId(o.ord, o.suit)	-- used as index/key into Card Texture Library
 
     -- cards have to flip faster than they transition
@@ -332,7 +332,7 @@ function Card:draw()
     assert(self)
     assert(self.textureId)
 
-    if self.invisible then
+    if self.hidden then
         return
     end
 

@@ -121,19 +121,19 @@ function Baize.new(packs)
         backColor = 'CornflowerBlue',
         foreColor = 'Ivory',
         statemap = {
-            ['setup']           = 'disabled',
-            ['gameover']        = 'disabled',
+            ['setup']           = 'hidden',
+            ['gameover']        = 'hidden',
             ['apePlayOrDraw']   = function()
-                if #o.stash.cards >= _G.SETTINGS.shopSize then
+                if next(o.stash.cards) then
                     return 'enabled'
                 else
                     return 'disabled'
                 end
             end,
-            ['apeDiscard']      = 'disabled',
-            ['botPlayOrDraw']   = 'disabled',
-            ['botDiscard']      = 'disabled',
-            ['cashout']         = 'disabled',
+            ['apeDiscard']      = 'hidden',
+            ['botPlayOrDraw']   = 'hidden',
+            ['botDiscard']      = 'hidden',
+            ['cashout']         = 'hidden',
         },
         fn = function()
             TransitionToScene(Cardshop.new(o.stash,
@@ -141,7 +141,7 @@ function Baize.new(packs)
                     -- log.info('card returned is', c)
                     local idx = o.stash:indexOf(c)
                     assert(idx)
-                    o.stash:remove(idx)
+                    o.stash:removeByIndex(idx)
                     o.apeHand:push(c)
                     o.jinn:notifyCardMove(c, o.stash, o.apeHand)
                     -- o.jinn setState apeDiscard handled by notifyCardMove

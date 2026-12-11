@@ -520,6 +520,8 @@ function Jinn:action()
         assert(self.baize.botHand.sel)
 
         -- discard the lowest (rightmost) card in full hand that isn't in sel
+        -- and doesn't improve the next ape hand (cheat)
+
         local function _existsIn(card, list)
             for _, c in ipairs(list) do
                 if c.ord == card.ord and c.suit == card.suit then
@@ -529,6 +531,49 @@ function Jinn:action()
             return false
         end
 
+        local discardCandidates = {}
+        for _, c in ipairs(self.baize.botHand.cards) do
+            if not _existsIn(c, self.baize.botHand.sel.cards) then
+                table.insert(discardCandidates, 1, {ord=c.ord, suit=c.suit})
+            end
+        end
+        if not next(discardCandidates) then
+            log.warn('no discard candidates')
+        end
+
+        local lowestApeScore = 9999
+        local lowestCard = nil
+        for _, c in ipairs(discardCandidates) do
+            -- log.trace(c.ord, c.suit)
+            local arr = self.baize.apeHand:createCopy('all')
+            table.insert(arr, c)
+            local info = poker.handTypeEx(arr)
+            local score = info.value * info.score
+            if score < lowestApeScore then
+                lowestApeScore = score
+                lowestCard = c
+            end
+        end
+        -- log.trace('---')
+
+        local discardIndex = 0
+        if lowestCard then
+            for i, c in ipairs(self.baize.botHand.cards) do
+                if c.ord == lowestCard.ord and c.suit == lowestCard.suit then
+                    discardIndex = i
+                    break
+                end
+            end
+        else
+            log.warn('lowestCard is nil')
+        end
+
+        if discardIndex == 0 then
+            log.warn('discardIndex is 0')
+            discardIndex = #self.baize.botHand.cards
+        end
+
+--[[
         local discardIndex = 0
         for i = #self.baize.botHand.cards, 1, -1 do
             local c = self.baize.botHand.cards[i]
@@ -541,8 +586,8 @@ function Jinn:action()
             log.warn('bot cannot choose a card to discard')
             discardIndex = #self.baize.botHand.cards
         end
-
-        local c = self.baize.botHand:remove(discardIndex)
+]]
+        local c = self.baize.botHand:removeByIndex(discardIndex)
         -- log.trace(c, c.ord, c.suit)
         -- string.format() and string.concat don't like suit characters
         -- Flash.new('Bot discards')

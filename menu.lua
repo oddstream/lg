@@ -59,9 +59,7 @@ end
 
 ---@param key string
 function Menu:keyPressed(key)
-    if key == 'p' then
-        self.playButton1.fn()
-    elseif key == 'q' or key == 'escape' then
+    if key == 'escape' or key == 'backspace' then
         self.quitButton.fn()
     end
 end

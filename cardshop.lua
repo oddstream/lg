@@ -15,6 +15,17 @@ local Label = require 'ui_label'
 ---@field resultCallback function return index into stash pile of chosen card
 ---@field new function
 
+local function last(t, n)
+    local start = math.max(1, #t - n + 1)
+    local i = start - 1
+    return function()
+        i = i + 1
+        if i <= #t then
+            return i, t[i]
+        end
+    end
+end
+
 local Cardshop = {}
 Cardshop.__index = Cardshop
 setmetatable(Cardshop, {__index = Scene})
@@ -22,22 +33,42 @@ setmetatable(Cardshop, {__index = Scene})
 ---@param stash Pile
 ---@param resultCallback function
 function Cardshop.new(stash, resultCallback)
+    assert(type(stash)=='table')
+    assert(type(resultCallback)=='function')
+
     local o = Scene.new('cardshop')
     setmetatable(o, Cardshop)
 
     o.backgroundCanvas = nil
     o.stash = stash
     o.resultCallback = resultCallback
+    o.cards = {}
     o.labels = {}
 
-    log.info(#stash.cards, 'cards in stash')
-    stash:shuffle()
-    for i = 1, _G.SETTINGS.shopSize do
-        local c = stash.cards[i]
-        c.invisible = false
-        c.prone = false
-        -- log.info('shop display card', c)
+    -- which cards to display, and how many?
 
+    -- could display a random selection, but we're trying to reduce the 'play against the
+    -- random number generator' gameplay
+
+    -- could sort the stash and display some of the highest value cards, but what if ape
+    -- is trying to build a flush, or just needs a low card to make their hand?
+
+    -- could display the most recently stashed cards, which would be topmost in ape's mind
+    -- this would be at most two hands of 5 cards, which would fit across screen ok
+
+    -- log.info(#stash.cards, 'cards in stash')
+
+    for i, c in last(stash.cards, 10) do
+        -- log.info('shop display card', i, c)
+        c.hidden = false
+        c.prone = false
+        table.insert(o.cards, c)
+    end
+
+    -- ape is used to seeing cards in descending order, so ...
+    table.sort(o.cards, function(a, b) return a.ord > b.ord end)
+
+    for i, c in ipairs(o.cards) do
         local l = Label.new({
             foreColor = 'Ivory',
             state = 'enabled',
@@ -46,11 +77,7 @@ function Cardshop.new(stash, resultCallback)
         table.insert(o.labels, l)
     end
 
-    -- choose 3? 5? random cards from stash, remember their ord and suit
-    -- display cards
-    -- label underneath showing value (card value x 100?)
-    -- click on a card to buy it and pop back to baize
-    -- let jinn.apeScoreThisRound go -ve
+    -- log.info(#o.cards, 'cards displayed in shop')
 
     -- you have to buy a card to exit
 
@@ -67,7 +94,7 @@ function Cardshop:unload()
     -- re-hide all cards in stash and reposition them in stash
     -- log.trace('card shop unloaded')
     for _, c in ipairs(self.stash.cards) do
-        c.invisible = true
+        c.hidden = true
         c.prone = true
         c.x = c.owner.x     -- c.owner == self.stash
         c.y = c.owner.y
@@ -86,8 +113,7 @@ end
 ---@param y number
 ---@return Card|nil
 function Cardshop:findCardAt(x, y)
-    for i = 1, _G.SETTINGS.shopSize do
-        local c = self.stash.cards[i]
+    for i, c in ipairs(self.cards) do
         if not c.isCard(c) then
             log.error('Not a card at index', i, 'of', self.stash)
             return nil
@@ -134,21 +160,20 @@ function Cardshop:resize(w, h)
     self.backgroundCanvas = nil
     _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
 
-    local spacing = _G.SETTINGS.cardWidth * 2
-    local startX = (w / 2) - (_G.SETTINGS.shopSize - 1) * (spacing / 2) - (_G.SETTINGS.cardWidth / 2)
-    for i = 1, _G.SETTINGS.shopSize do
-        local c = self.stash.cards[i]
+    local spacing = _G.SETTINGS.cardWidth * 1.1
+    local startX = (w / 2) - (#self.cards - 1) * (spacing / 2) - (_G.SETTINGS.cardWidth / 2)
+    for i, c in ipairs(self.cards) do
         assert(Card.isCard(c))
         c:setPosition(
             startX + (i - 1) * spacing,
             (h/2) - (_G.SETTINGS.cardHeight/2)
         )
-        log.trace(c, 'at', c.x, c.y)
 
         local l = self.labels[i]
         l:resize(w,h)
         l:setPosition(c.x + (_G.SETTINGS.cardWidth/2) - (l.width/2), c.y + _G.SETTINGS.cardHeight)
     end
+
 end
 
 function Cardshop:draw()
@@ -162,8 +187,7 @@ function Cardshop:draw()
     love.graphics.setFont(_G.UI_FONT)
     util.printCentered('Card Shop', 0, 0, ww, wh/2)
 
-    for i = 1, _G.SETTINGS.shopSize do
-        local c = self.stash.cards[i]
+    for i, c in ipairs(self.cards) do
         c:draw()
     end
 
