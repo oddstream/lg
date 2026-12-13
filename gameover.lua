@@ -12,73 +12,73 @@ local Gameover = {}
 Gameover.__index = Gameover
 setmetatable(Gameover, {__index = Scene})
 
----@param apeRoundsWon integer
 ---@param botRoundsWon integer
-function Gameover.new(apeRoundsWon, botRoundsWon)
-	local o = Scene.new('gameover')
-	setmetatable(o, Gameover)
+---@param apeRoundsWon integer
+function Gameover.new(botRoundsWon, apeRoundsWon)
+    local o = Scene.new('gameover')
+    setmetatable(o, Gameover)
 
-	o.backgroundCanvas = nil
-	o.menuButton = Button.new({
-		state = 'enabled',
-		text = 'Menu',
-		radiusFactor = 2,
-		backColor = 'CornflowerBlue',
-		foreColor = 'Ivory',
-		-- pressing button pops off this scene and baize, returning to menu
-		fn = function() PopScene() PopScene() end
-	})
-	o.buttons = {o.menuButton}
+    o.backgroundCanvas = nil
+    o.menuButton = Button.new({
+        state = 'enabled',
+        text = 'Menu',
+        radiusFactor = 2,
+        backColor = 'CornflowerBlue',
+        foreColor = 'Ivory',
+        -- pressing button pops off this scene and baize, returning to menu
+        fn = function() PopScene() PopScene() end
+    })
+    o.buttons = {o.menuButton}
 
-	o.gameoverLabel = Label.new({
-		text = 'Game Over',
-		foreColor = 'Ivory',
-		state = 'enabled',
-	})
-	o.resultLabel = Label.new({
-		foreColor = 'Ivory',
-		state = 'enabled',
-	})
-	if apeRoundsWon > botRoundsWon then
-		o.resultLabel.text = 'Ape wins'
-	elseif botRoundsWon > apeRoundsWon then
-		o.resultLabel.text = 'Bot wins'
-	else
-		o.resultLabel.text = 'Draw'
-	end
-	o.labels = {o.gameoverLabel, o.resultLabel}
+    o.gameoverLabel = Label.new({
+        text = 'Game Over',
+        foreColor = 'Ivory',
+        state = 'enabled',
+    })
+    o.resultLabel = Label.new({
+        foreColor = 'Ivory',
+        state = 'enabled',
+    })
+    if apeRoundsWon > botRoundsWon then
+        o.resultLabel.text = string.format('Ape wins %d to %d', apeRoundsWon, botRoundsWon)
+    elseif botRoundsWon > apeRoundsWon then
+        o.resultLabel.text = string.format('Bot wins %d to %d', botRoundsWon, apeRoundsWon)
+    else
+        o.resultLabel.text = 'Draw'
+    end
+    o.labels = {o.gameoverLabel, o.resultLabel}
 
-	o:resize(love.graphics.getWidth(), love.graphics.getHeight())
+    o:resize(love.graphics.getWidth(), love.graphics.getHeight())
 
-	return o
+    return o
 end
 
 function Gameover:load()
-	-- print 'menu loaded'
+    -- print 'menu loaded'
 end
 
 function Gameover:unload()
-	-- print 'menu unloaded'
-	self.backgroundCanvas = nil
+    -- print 'menu unloaded'
+    self.backgroundCanvas = nil
 end
 
 ---@param key string
 function Gameover:keyPressed(key)
-	if key == 'q' or key == 'escape' then
-		self.menuButton.fn()
-	end
+    if key == 'q' or key == 'escape' then
+        self.menuButton.fn()
+    end
 end
 
 ---@param x number
 ---@param y number
 ---@return Widget|Button|nil
 function Gameover:findWidgetAt(x, y)
-	for _, b in ipairs(self.buttons) do
-		if b:isPointOver(x, y) then
-			return b
-		end
-	end
-	return nil
+    for _, b in ipairs(self.buttons) do
+        if b:isPointOver(x, y) then
+            return b
+        end
+    end
+    return nil
 end
 
 ---@param x number
@@ -87,10 +87,10 @@ end
 ---@param istouch boolean
 ---@param presses number
 function Gameover:mousePressed(x, y, button, istouch, presses)
-	self.pressedButton = self:findWidgetAt(x,y)
-	if self.pressedButton then
-		self.pressedButton.state = 'pressed'
-	end
+    self.pressedButton = self:findWidgetAt(x,y)
+    if self.pressedButton then
+        self.pressedButton.state = 'pressed'
+    end
 end
 
 ---@param x number
@@ -99,46 +99,46 @@ end
 ---@param istouch boolean
 ---@param presses number
 function Gameover:mouseReleased(x, y, button, istouch, presses)
-	if self.pressedButton then
-		if self.pressedButton == self:findWidgetAt(x,y) then
-			self.pressedButton.fn()
-		end
-		self.pressedButton.state = 'enabled'
-		self.pressedButton = nil
-	end
+    if self.pressedButton then
+        if self.pressedButton == self:findWidgetAt(x,y) then
+            self.pressedButton.fn()
+        end
+        self.pressedButton.state = 'enabled'
+        self.pressedButton = nil
+    end
 end
 
 ---@param w number
 ---@param h number
 function Gameover:resize(w, h)
-	self.backgroundCanvas = nil
-	_G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
-	local y = h / 4
-	for _, l in ipairs(self.labels) do
-		l:resize(w, h)
-		l:setPosition((w / 2) - (l.width / 2), y)
-		y = y + (l.height) + (l.height / 2)
-	end
-	for _, b in ipairs(self.buttons) do
-		b:resize(w, h)
-		y = y + (b.radius * 2) + (b.radius / 2)
-		b:setPosition(w / 2, y)
-	end
+    self.backgroundCanvas = nil
+    _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
+    local y = h / 4
+    for _, l in ipairs(self.labels) do
+        l:resize(w, h)
+        l:setPosition((w / 2) - (l.width / 2), y)
+        y = y + (l.height) + (l.height / 2)
+    end
+    for _, b in ipairs(self.buttons) do
+        b:resize(w, h)
+        y = y + (b.radius * 2) + (b.radius / 2)
+        b:setPosition(w / 2, y)
+    end
 end
 
 function Gameover:draw()
-	-- create gradient canvas here so that it is recreated on resize
-	if self.backgroundCanvas == nil then
-		self.backgroundCanvas = util.createGradientCanvas(_G.COLORS.DarkGreen)
-	end
-	love.graphics.draw(self.backgroundCanvas, 0, 0)
+    -- create gradient canvas here so that it is recreated on resize
+    if self.backgroundCanvas == nil then
+        self.backgroundCanvas = util.createGradientCanvas(_G.COLORS.DarkGreen)
+    end
+    love.graphics.draw(self.backgroundCanvas, 0, 0)
 
-	for _, l in ipairs(self.labels) do
-		l:draw()
-	end
-	for _, b in ipairs(self.buttons) do
-		b:draw()
-	end
+    for _, l in ipairs(self.labels) do
+        l:draw()
+    end
+    for _, b in ipairs(self.buttons) do
+        b:draw()
+    end
 
 end
 

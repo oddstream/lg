@@ -72,8 +72,8 @@ local Baize = {}
 Baize.__index = Baize
 setmetatable(Baize, {__index = Scene})
 
----@param packs integer
-function Baize.new(packs)
+---@param rounds integer
+function Baize.new(rounds)
     local o = Scene.new('baize')
 
     o.backgroundCanvas = nil
@@ -85,7 +85,7 @@ function Baize.new(packs)
 
         o.stock = Stock.new()
         o.stock:layout(r)
-        o.stock:fill(packs)
+        o.stock:fill(1)
 
         o.discard = Discard.new()
         o.discard:layout(r)
@@ -137,15 +137,17 @@ function Baize.new(packs)
         },
         fn = function()
             TransitionToScene(Cardshop.new(o.stash,
+                ---@param c Card
                 function(c)
                     -- log.info('card returned is', c)
                     local idx = o.stash:indexOf(c)
-                    assert(idx)
+                    assert(idx, 'Cannot find card selected in shop in stash')
                     o.stash:removeByIndex(idx)
                     o.apeHand:push(c)
                     o.jinn:notifyCardMove(c, o.stash, o.apeHand)
                     -- o.jinn setState apeDiscard handled by notifyCardMove
-                    local cost = c:value() * _G.SETTINGS.shopMarkup
+                    -- local cost = c:value() * _G.SETTINGS.shopMarkup
+                    local cost = math.pow(c:value(), 2) * 2
                     o.jinn.apeScoreThisRound = o.jinn.apeScoreThisRound - cost
                     Fly.new(o.apeHand,
                         o.apeScoreLabel,
@@ -244,6 +246,16 @@ function Baize.new(packs)
         foreColor = 'Ivory',
         state = 'enabled',
     })
+    -- o.botTotalScoreLabel = Label.new({
+    --     backColor = 'Black',
+    --     foreColor = 'Ivory',
+    --     state = 'enabled',
+    -- })
+    -- o.apeTotalScoreLabel = Label.new({
+    --     backColor = 'Black',
+    --     foreColor = 'Ivory',
+    --     state = 'enabled',
+    -- })
 
     o.handLabel = Label.new({
         backColor = 'DarkGreen',
@@ -298,13 +310,15 @@ function Baize.new(packs)
     })
     o.allLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
+        -- o.botTotalScoreLabel, o.apeTotalScoreLabel,
         o.handLabel,
-        o.botScoreLabel,o.botSelLabel,
-        o.apeScoreLabel,o.apeSelLabel,
+        o.botScoreLabel, o.botSelLabel,
+        o.apeScoreLabel, o.apeSelLabel,
         o.stateLabel
     }
     o.leftLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
+        -- o.botTotalScoreLabel, o.apeTotalScoreLabel,
         o.handLabel,
         o.botScoreLabel,
         o.apeScoreLabel,
@@ -320,8 +334,8 @@ function Baize.new(packs)
 
     setmetatable(o, Baize)
 
-    o.elapsed = 10.0	-- count down jinn action; start high to get going immediately
-    o.jinn = jinn.new(o)
+    o.elapsed = 1.0	-- count down jinn action; start high to get going immediately
+    o.jinn = jinn.new(o, rounds)
 
     -- resize (==layout) called during jinn action() 'setup' -> Baize.deal()
 
@@ -648,6 +662,9 @@ function Baize:keyPressed(key)
     elseif key == 'f' then
         for _, c in ipairs(self.botHand.cards) do
             c:flip()
+        end
+        if next(self.stock.cards) then
+            self.stock:peek():flip()
         end
     elseif key == 'm' then
         Flash.new('Message One')

@@ -43,12 +43,13 @@ function Hand.new(type)
     ---@class (exact) Hand: Pile
     local o = Pile.new()
     o.type = type
-    if type == 'bot' then
+    if type == 'bot' then   -- TODO kludge
         o.flipFunc = Card.flipDown
     else
         o.flipFunc = Card.flipUp
     end
     o.size = 7
+    o.fanFactor = 0.75
     return setmetatable(o, Hand)
 end
 
@@ -135,7 +136,7 @@ function Hand:layout(r)
     end
     self.x = r.x + (r.width / 2) - (self:getWidth() / 2)
     local gap = _G.SETTINGS.cardWidth / 2	-- label height, see Label.resize()
-    if self.type == 'bot' then	-- TODO ugly code smell
+    if self.type == 'bot' then	-- TODO kludge ugly code smell
         self.y = r.y + gap
     else
         self.y = r.y + r.height - _G.SETTINGS.cardHeight - gap

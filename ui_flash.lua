@@ -37,7 +37,7 @@ function Flash.new(text)
     -- if we are already displaying this message, reset duration and quit
     for _, t in ipairs(list) do
         if t.text == text then
-            t.duration = 6
+            -- t.duration = _G.SETTINGS.aniSpeed * 6
             table.sort(list, function(a, b) return a.duration < b.duration end)
             return
         end
@@ -45,24 +45,24 @@ function Flash.new(text)
 
     local o = {
         text = text,
-        duration = 5 + #list,
+        duration = _G.SETTINGS.aniSpeed * 3 + #list,
         elapsed = 0,
     }
     if font == nil then
-        font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 8)
+        font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 2)
     end
     o.mw = font:getWidth(text)
     o.mh = font:getHeight()
     o.rw = o.mw + font:getWidth('M') * 3
-    o.rh = o.mh + font:getHeight() * 2
+    o.rh = o.mh + font:getHeight()
     o.gap = font:getWidth('M')
     -- create a texture to avoid calling rectangle, print every frame
     love.graphics.setDefaultFilter('linear', 'linear', 1)
     local canvas = love.graphics.newCanvas(o.rw, o.rh)
     love.graphics.setCanvas(canvas)
-    util.setColor('UiBackground')
-    love.graphics.rectangle('fill', 0, 0, o.rw, o.rh)
-    util.setColor('UiForeground')
+    -- util.setColor('UiBackground')
+    -- love.graphics.rectangle('fill', 0, 0, o.rw, o.rh)
+    util.setColor('Gold')
     love.graphics.setFont(font)
     love.graphics.print(o.text, (o.rw / 2) - (o.mw / 2), (o.rh / 2) - (o.mh / 2))
     love.graphics.setCanvas()
@@ -97,13 +97,14 @@ function Flash.draw()
         return
     end
     love.graphics.setColor(1,1,1,1)
-    local y = love.graphics.getHeight()
+    local w, h, _ = love.window.getMode()
+    local y = (h/2) - (list[1].rh/2)
     for i = 1, #list do
         local f = list[i]
-        f.x = f.gap
-        y = y - f.rh - f.gap
+        f.x = (w/2) - (f.rw/2)
         f.y = y
         love.graphics.draw(f.texture, f.x, f.y)
+        y = y - f.rh
     end
 end
 

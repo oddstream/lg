@@ -12,7 +12,8 @@ local Label = require 'ui_label'
 ---@field __index Discard
 ---@field backgroundCanvas love.Canvas
 ---@field stash Pile
----@field resultCallback function return index into stash pile of chosen card
+---@field resultCallback function return Card in stash pile
+---@field cardPressed Card pressed/released/selected by ape using mouse
 ---@field new function
 
 local function last(t, n)
@@ -58,8 +59,7 @@ function Cardshop.new(stash, resultCallback)
 
     -- log.info(#stash.cards, 'cards in stash')
 
-    for i, c in last(stash.cards, 10) do
-        -- log.info('shop display card', i, c)
+    for i, c in last(stash.cards, _G.SETTINGS.shopSize) do
         c.hidden = false
         c.prone = false
         table.insert(o.cards, c)
@@ -72,14 +72,13 @@ function Cardshop.new(stash, resultCallback)
         local l = Label.new({
             foreColor = 'Ivory',
             state = 'enabled',
-            text = tostring(c:value() * _G.SETTINGS.shopMarkup)
+            -- text = tostring(c:value() * _G.SETTINGS.shopMarkup)
+            text = tostring(math.pow(c:value(), 2) * 2)
         })
         table.insert(o.labels, l)
     end
 
     -- log.info(#o.cards, 'cards displayed in shop')
-
-    -- you have to buy a card to exit
 
     o:resize(love.graphics.getWidth(), love.graphics.getHeight())
 
@@ -104,7 +103,7 @@ end
 
 ---@param key string
 function Cardshop:keyPressed(key)
-    if key == 'escape' then
+    if key == 'escape' or key == 'backspace' then
         PopScene()
     end
 end
@@ -144,7 +143,7 @@ function Cardshop:mouseReleased(x, y, button, istouch, presses)
         return
     end
     if self.cardPressed == self:findCardAt(x, y) then
-        -- log.info('Cardshop says card selected is', self.cardPressed)
+        -- mouse is still over card
         if type(self.resultCallback) == 'function' then
             self.resultCallback(self.cardPressed)
         end

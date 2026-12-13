@@ -17,31 +17,31 @@ function Menu.new()
     setmetatable(o, Menu)
 
     o.backgroundCanvas = nil
-    o.playButton1 = Button.new({
-        state = 'enabled',
-        text = 'One',
-        radiusFactor = 2,
-        backColor = 'CornflowerBlue',
-        foreColor = 'Ivory',
-        fn = function() TransitionToScene(Baize.new(1)) end
-    })
-    o.playButton2 = Button.new({
-        state = 'enabled',
-        text = 'Two',
-        radiusFactor = 2,
-        backColor = 'CornflowerBlue',
-        foreColor = 'Ivory',
-        fn = function() TransitionToScene(Baize.new(2)) end
-    })
-    o.quitButton = Button.new({
-        state = 'enabled',
-        text = 'Quit',
-        radiusFactor = 2,
-        backColor = 'CornflowerBlue',
-        foreColor = 'Ivory',
-        fn = function() love.event.quit(0) end,
-    })
-    o.buttons = {o.playButton1,o.playButton2,o.quitButton}
+
+    o.buttons = {}
+    for i = 3, 11, 2 do
+        table.insert(o.buttons,
+            Button.new({
+            state = 'enabled',
+            text = tostring(i),
+            radiusFactor = 3,
+            backColor = 'CornflowerBlue',
+            foreColor = 'Ivory',
+            fn = function() TransitionToScene(Baize.new(i)) end
+        })
+        )
+    end
+
+    table.insert(o.buttons,
+        Button.new({
+            state = 'enabled',
+            text = 'Quit',
+            radiusFactor = 3,
+            backColor = 'CornflowerBlue',
+            foreColor = 'Ivory',
+            fn = function() love.event.quit(0) end,
+        })
+    )
 
     o:resize(love.graphics.getWidth(), love.graphics.getHeight())
 
@@ -60,7 +60,7 @@ end
 ---@param key string
 function Menu:keyPressed(key)
     if key == 'escape' or key == 'backspace' then
-        self.quitButton.fn()
+        love.event.quit(0)
     end
 end
 
@@ -108,7 +108,7 @@ end
 function Menu:resize(w, h)
     self.backgroundCanvas = nil
     _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
-    local y = h / 2
+    local y = h / 3
     for _, b in ipairs(self.buttons) do
         b:resize(w, h)
         b:setPosition(w / 2, y)
@@ -127,21 +127,21 @@ function Menu:draw()
     local ww, wh, _ = love.window.getMode()
     util.setColor('Ivory')
     love.graphics.setFont(_G.UI_FONT)
-    util.printCentered('LÕVE Gin Rummy + Poker', 0, 0, ww, wh/2)
+    util.printCentered('LÕVE Gin Rummy + Poker', 0, 0, ww, wh/3)
 
     for _, b in ipairs(self.buttons) do
         b:draw()
     end
 
-    if _G.SETTINGS.debug then
-        local w, h = love.graphics.getDimensions()
-        local sx, sy, sw, sh = love.window.getSafeArea( )
-        local scale = love.window.getDPIScale( )
-        love.graphics.print(string.format('dimensions %d %d', w, h), 100, 100)
-        love.graphics.rectangle('line', sx, sy, sw, sh)
-        love.graphics.print(string.format('safe area %d %d %d %d', sx, sy, sw, sh), 100, 200)
-        love.graphics.print(string.format('scale %d', scale), 100, 300)
-    end
+    -- do
+    --     local w, h = love.graphics.getDimensions()
+    --     local sx, sy, sw, sh = love.window.getSafeArea( )
+    --     local scale = love.window.getDPIScale( )
+    --     love.graphics.print(string.format('dimensions %d %d', w, h), 100, 100)
+    --     love.graphics.rectangle('line', sx, sy, sw, sh)
+    --     love.graphics.print(string.format('safe area %d %d %d %d', sx, sy, sw, sh), 100, 200)
+    --     love.graphics.print(string.format('scale %d', scale), 100, 300)
+    -- end
 
 end
 

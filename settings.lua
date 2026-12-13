@@ -1,17 +1,15 @@
 -- settings
 
--- DefaultRatio = 1.444
--- BridgeRatio  = 1.561
--- PokerRatio   = 1.39
+local DefaultRatio = 1.444
+local BridgeRatio  = 1.561
+local PokerRatio   = 1.39
 
 _G.SETTINGS = {
-    debug = true,
-
-    cardRatioPortrait = 1.39,
+    cardRatioPortrait = DefaultRatio,
     cardHeight = 200,
-    cardWidth = 200 / 1.39,
+    cardWidth = 200 / DefaultRatio,
     cardRoundness = 200 / 10,
-    cardRadius = 200 / 1.39 / 10,    -- cardWidth / 10
+    cardRadius = 200 / DefaultRatio / 10,    -- cardWidth / 10
 
     aniSpeed = 1.0,
 
@@ -25,7 +23,7 @@ _G.SETTINGS = {
     },
 
     shopSize = 10,  -- maximum number of cards to display in card shop
-    shopMarkup = 5, -- multiply by card value
+    shopMarkup = 7, -- multiply by card value
 }
 
 _G.SETTINGS.resize = function(ww, wh)

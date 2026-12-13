@@ -15,16 +15,6 @@ local Fly = require 'ui_fly'
 local Gameover = require 'gameover'
 local util = require 'util'
 
-local roundHandSizes = {
-    {bot=5, ape=5},
-    {bot=6, ape=5},
-    {bot=6, ape=6},
-    {bot=7, ape=6},
-    {bot=7, ape=7},
-    {bot=8, ape=7},
-    {bot=8, ape=8},
-}
-
 local stateMessages = {
     ['setup'] = 'Setup',
     ['recall'] = 'Recall cards to stock',
@@ -41,10 +31,13 @@ local stateMessages = {
 ---@field __tostring function
 ---@field baize table
 ---@field state 'setup'|'recall'|'apePlayOrDraw'|'apeDiscard'|'botPlayOrDraw'|'botDiscard'|'cashout'|'gameover'
+---@field rounds integer
 ---@field round integer
 ---@field hand integer
 ---@field botRoundsWon integer
 ---@field apeRoundsWon integer
+---@field botTotalScore integer
+---@field apeTotalScore integer
 ---@field botScoreThisRound integer
 ---@field apeScoreThisRound integer
 ---@field new function
@@ -64,14 +57,19 @@ function Jinn:__tostring()
 end
 
 ---@param baize Baize
+---@param rounds integer
 ---@return Jinn
-function Jinn.new(baize)
-    local o = {baize = baize, state = 'setup',
+function Jinn.new(baize, rounds)
+    local o = {baize = baize,
+        state = 'setup',
+        rounds = rounds,
         round = 0,	-- first setup bumps this to 1
-        botScoreThisRound = 0,
-        apeScoreThisRound = 0,
         botRoundsWon = 0,
         apeRoundsWon = 0,
+        botTotalScore = 0,
+        apeTotalScore = 0,
+        botScoreThisRound = 0,
+        apeScoreThisRound = 0,
     }
     return setmetatable(o, Jinn)
 end
@@ -116,7 +114,6 @@ function Jinn:botHandChanged()
 
     -- allowing bot cards to be visibly selected is too useful for ape
     -- but might be useful later as a boon/buff/joker/bonus
-    -- if _G.SETTINGS.debug then
     -- 	for _, c in ipairs(hand.cards) do
     -- 		c:unselect()
     -- 	end
@@ -129,7 +126,6 @@ function Jinn:botHandChanged()
     -- 				end
     -- 			end
     -- 		end
-    -- 	end
     -- end
 
     hand:fan()
@@ -245,7 +241,7 @@ end
 
 ---@param cards Card[]
 ---@return integer
-local function valueTotal(cards)
+local function totalValue(cards)
     local n = 0
     for _, c in ipairs(cards) do
         -- these aren't real cards, so we can't use Card:value()
@@ -264,10 +260,10 @@ function Jinn:cashout()
     local apeTotal = 0
     if self.baize.apeHand.sel then
         apeScore = self.baize.apeHand.sel.score
-        apeValue = valueTotal(self.baize.apeHand.sel.cards)
+        apeValue = totalValue(self.baize.apeHand.sel.cards)
         apeTotal = apeValue * apeScore
     end
-    local botValue = valueTotal(self.baize.botHand.sel.cards)
+    local botValue = totalValue(self.baize.botHand.sel.cards)
     local botScore = self.baize.botHand.sel.score
     local botTotal = botValue * botScore
 
@@ -324,7 +320,7 @@ function Jinn:cashout()
 
     -- hide remaining bot cards
     for _, c in ipairs(self.baize.botHand.cards) do
-        c:flipDown()
+        self.baize.botHand.flipFunc(c)
     end
     -- refill bot hand from stock
     while #self.baize.stock.cards > 0 and #self.baize.botHand.cards < self.baize.botHand.size do
@@ -368,7 +364,7 @@ function Jinn:cashout()
         -- principle of least astonishment applies
 
         if self.botScoreThisRound > self.apeScoreThisRound then
-            Flash.new(string.format('Bot wins round %d to %d', self.botScoreThisRound, self.apeScoreThisRound))
+            Flash.new(string.format('Bot Wins Round'))
             self.botRoundsWon = self.botRoundsWon + 1
             Fly.new(self.baize.botSelLabel,
                 self.baize.botRoundsWonLabel,
@@ -378,7 +374,7 @@ function Jinn:cashout()
                 end
             )
         elseif self.apeScoreThisRound > self.botScoreThisRound then
-            Flash.new(string.format('Ape wins round %d to %d', self.apeScoreThisRound, self.botScoreThisRound))
+            Flash.new(string.format('Ape Wins Round'))
             self.apeRoundsWon = self.apeRoundsWon + 1
             Fly.new(self.baize.apeSelLabel,
                 self.baize.apeRoundsWonLabel,
@@ -388,9 +384,13 @@ function Jinn:cashout()
                 end
             )
         else
-            Flash.new('Round drawn')
+            Flash.new('Round Drawn')
         end
-        if #roundHandSizes == self.round then
+
+        self.botTotalScore = self.botTotalScore + self.botScoreThisRound
+        self.apeTotalScore = self.apeTotalScore + self.apeScoreThisRound
+
+        if  self.round == self.rounds then
             self:setState 'gameover'
         else
             self:setState 'recall'
@@ -416,15 +416,27 @@ function Jinn:action()
         self.hand = 1
         self.botScoreThisRound = 0
         self.apeScoreThisRound = 0
-        self.baize.botHand:setSize(roundHandSizes[self.round].bot)
-        self.baize.apeHand:setSize(roundHandSizes[self.round].ape)
+
+        if self.botRoundsWon > self.apeRoundsWon then
+            self.baize.botHand:setSize(math.max(5, self.baize.botHand.size - 1))
+        elseif self.botRoundsWon < self.apeRoundsWon then
+            self.baize.botHand:setSize(math.min(8, self.baize.botHand.size + 1))
+        else
+            self.baize.botHand:setSize(7)
+        end
+        self.baize.apeHand:setSize(7)
+
         self.baize:deal()
         self:botHandChanged()
         self:apeHandChanged()
 
-        self.baize.roundLabel.text = string.format('Round %d of %d', self.round, #roundHandSizes)
+        self.baize.roundLabel.text = string.format('Round %d of %d', self.round, self.rounds)
+
         self.baize.botRoundsWonLabel.text = string.format('Bot %d',self.botRoundsWon)
         self.baize.apeRoundsWonLabel.text = string.format('Ape %d',self.apeRoundsWon)
+
+        -- self.baize.botTotalScoreLabel.text = string.format('Bot %d',self.botTotalScore)
+        -- self.baize.apeTotalScoreLabel.text = string.format('Ape %d',self.apeTotalScore)
 
         self.baize.handLabel.text =  string.format('Hand %d', self.hand)
         self.baize.botScoreLabel.text = string.format('Bot %d', self.botScoreThisRound)
@@ -438,14 +450,13 @@ function Jinn:action()
             self:setState 'apePlayOrDraw'
         end
 
-        Flash.new(string.format('Starting round %d', self.round))
+        Flash.new(string.format('Starting Round %d', self.round))
     elseif self.state == 'recall' then
         self.baize:recall()
         self:setState 'setup'
     elseif self.state == 'gameover' then
-        Flash.new('Game over')
-        -- log.trace('TransitionToScene(Gameover.new(self.apeRoundsWon, self.botRoundsWon))')
-        TransitionToScene(Gameover.new(self.apeRoundsWon, self.botRoundsWon))
+        Flash.new('Game Over')
+        TransitionToScene(Gameover.new(self.botRoundsWon, self.apeRoundsWon))
     elseif self.state == 'apePlayOrDraw' then
         -- waiting for player, do nothing
     elseif self.state == 'apeDiscard' then
@@ -539,12 +550,12 @@ function Jinn:action()
         end
         if not next(discardCandidates) then
             log.warn('no discard candidates')
+            -- TODO this could happen if hand size is less than 5
         end
 
         local lowestApeScore = 9999
         local lowestCard = nil
         for _, c in ipairs(discardCandidates) do
-            -- log.trace(c.ord, c.suit)
             local arr = self.baize.apeHand:createCopy('all')
             table.insert(arr, c)
             local info = poker.handTypeEx(arr)
@@ -554,7 +565,6 @@ function Jinn:action()
                 lowestCard = c
             end
         end
-        -- log.trace('---')
 
         local discardIndex = 0
         if lowestCard then
