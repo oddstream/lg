@@ -174,10 +174,11 @@ function Util.printCentered(text, x, y, w, h)
         y + h/2 - th/2)
 end
 
+--[[
 ---@param c Card
 ---@return string
 function Util.card(c)
-    return _G.ORD2STRING[c.ord] .. c.suit
+    return c.ordinal .. c.suit
 end
 
 ---@param cards Card[]
@@ -189,5 +190,6 @@ function Util.cards(cards)
     end
     return str
 end
+]]
 
 return Util

@@ -7,6 +7,8 @@ local util = require 'util'
 ---@class (exact) Card
 ---@field suit '♣'|'♦'|'♥'|'♠'
 ---@field ord number 2 ... 14
+---@field ordinal string '2' ... 'A'
+---@field score integer number 2 .. 10 .. 11
 ---@field textureId string created by string.format('%02u%s', ord, suit)
 ---@field x integer
 ---@field y integer
@@ -63,27 +65,41 @@ end
 ---@param c Card|nil
 ---@return boolean
 function Card.isCard(c)
-    return c ~= nil 
+    return c ~= nil
     and type(c)=='table'
     and c.__index==Card
     and type(c.suit)=='string'
     and type(c.ord)=='number'
+    and type(c.ordinal)=='string'
+    and type(c.score)=='number'
     and type(c.prone)=='boolean'
     and type(c.x) == 'number'
     and type(c.y) == 'number'
 end
 
-function Card:value()
-    -- return math.min(self.ord, 10)
-    return _G.CARDVALUES[self.ord]
+
+---@param ord integer
+---@return string
+function Card.ord2ordinal(ord)
+    local ordinals = {'1','2','3','4','5','6','7','8','9','10','J','Q','K','A'}
+    return ordinals[ord]
+end
+
+---@param ord integer
+---@return integer
+function Card.ord2score(ord)
+    local scores = {0,2,3,4,5,6,7,8,9,10,10,10,10,11}
+    return scores[ord]
 end
 
 ---@param o table
 ---@return Card
 function Card.new(o)
     assert(type(o)=='table')
-    assert(type(o.suit)=='string')
     assert(type(o.ord)=='number')
+    assert(type(o.ordinal)=='string')
+    assert(type(o.score)=='number')
+    assert(type(o.suit)=='string')
     assert(type(o.prone)=='boolean')
     assert(type(o.x)=='number')
     assert(type(o.y)=='number')

@@ -1,5 +1,6 @@
 -- cardfactory
 
+local Card = require 'card'
 local util = require 'util'
 
 local log = require 'log'
@@ -121,9 +122,10 @@ end
 ---@param width number
 ---@param height number
 ---@param ord number
+---@param ordinal string
 ---@param suit string
 ---@return love.Canvas
-local function createRegularFace(cardFaceTexture, ordFont, suitFont, suitFontSmall, suitFontLarge, width, height, ord, suit)
+local function createRegularFace(cardFaceTexture, ordFont, suitFont, suitFontSmall, suitFontLarge, width, height, ord, ordinal, suit)
     -- could/should be a function within factory
 
     local function printAt(str, rx, ry, font, angle)
@@ -150,8 +152,8 @@ local function createRegularFace(cardFaceTexture, ordFont, suitFont, suitFontSma
 
     -- every card gets an ord top left and bottom right (inverted)
     love.graphics.setColor(love.math.colorFromBytes(unpack(suitRGB)))
-    printAt(_G.ORD2STRING[ord], 0.15, 0.15, ordFont)
-    printAt(_G.ORD2STRING[ord], 0.85, 0.85, ordFont, math.pi)
+    printAt(ordinal, 0.15, 0.15, ordFont)
+    printAt(ordinal, 0.85, 0.85, ordFont, math.pi)
 
     if ord == 1 then
         -- Joker
@@ -294,14 +296,19 @@ function _G.cardTextureFactory()
 
     local cardFaceTextures = {}
     -- TODO add texture for card ord=1, for special cards
-    for _, ord in ipairs(_G.ALLORDS) do			-- 2 .. 10 and Jack=11, Queen=12, King=13, Ace=14
+    for ord = 2, 14 do			-- 2 .. 10 and Jack=11, Queen=12, King=13, Ace=14
         for _, suit in ipairs(_G.ALLSUITS) do	-- Club Diamond Heart Spade; alpha order
             local key = util.cardTextureId(ord, suit)
+            local ofont
             if ord == 10 then
-                cardFaceTextures[key] = createRegularFace(cardFaceTexture, ordFont10, suitFont, suitFontSmall, suitFontLarge, width, height, ord, suit)
+                ofont = ordFont10
             else
-                cardFaceTextures[key] = createRegularFace(cardFaceTexture, ordFont, suitFont, suitFontSmall, suitFontLarge, width, height, ord, suit)
+                ofont = ordFont
             end
+            cardFaceTextures[key] = createRegularFace(cardFaceTexture, 
+                ofont, suitFont, suitFontSmall, suitFontLarge,
+                width, height,
+                ord, Card.ord2ordinal(ord), suit)
         end
     end
 

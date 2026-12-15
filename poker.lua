@@ -1,273 +1,248 @@
 -- poker.lua
 
--- local bit = require 'plugin.bit'  -- http://bitop.luajit.org/
---
--- https://en.wikipedia.org/wiki/List_of_poker_hands
+local P = {}
 
-local poker = {}
+---@class (exact) PokerInfo
+---@field handType string
+---@field totalScore integer
+---@field multiplier integer
+---@field score integer
+---@field cards Card[]
 
-poker.handScore = {
-	['Royal Flush'] = 100,
-	['Straight Flush'] = 75,
-	['Four of a Kind'] = 50,
-	['Full House'] = 25,
-	['Flush'] = 20,
-	['Straight'] = 15,
-	['Three of a Kind'] = 10,
-	['Two Pair'] = 5,
-	['One Pair'] = 2,
-	['High Card'] = 1,
+P.handInfo = {
+    ['Royal Flush'] = {score=100, cards=5},
+    ['Straight Flush'] = {score=75, cards=5},
+    ['Four of a Kind'] = {score=50, cards=4},
+    ['Full House'] = {score=25, cards=5},
+    ['Flush'] = {score=20, cards=5},
+    ['Straight'] = {score=15, cards=5},
+    ['Three of a Kind'] = {score=10, cards=3},
+    ['Two Pair'] = {score=5, cards=4},
+    ['One Pair'] = {score=2, cards=2},
+    ['High Card'] = {score=1, cards=1},
 }
 
-function poker.handType5(cards)
-	assert(cards)
-	assert(type(cards) == 'table')
-	assert(#cards > 0)
-	assert(#cards>=1)
-	assert(#cards<=5)
-	local n = #cards
-	-- assert(n >= 1 and n <= 5, "expected 1 to 5 cards")
-
-	local counts = {}
-	local sameSuit = true
-	local firstSuit = cards[1].suit
-
-	for i = 1, n do
-		local rank = cards[i].ord
-		assert(type(rank) == "number" and rank >= 2 and rank <= 14,
-			   "ordinal must be a number from 2 to 14")
-		counts[rank] = (counts[rank] or 0) + 1
-		if cards[i].suit ~= firstSuit then
-			sameSuit = false
-		end
-	end
-
-	local groups = {}
-	for _, count in pairs(counts) do
-		groups[#groups + 1] = count
-	end
-	table.sort(groups, function(a, b) return a > b end)
-
-	local royal, straight = false, false
-	if n == 5 and #groups == 5 then
-		local ranks = {}
-		for rank in pairs(counts) do
-			ranks[#ranks + 1] = rank
-		end
-		table.sort(ranks)	-- sort into AScending order
-
-		straight = true
-		for i = 2, 5 do
-			if ranks[i] ~= ranks[i - 1] + 1 then
-				straight = false
-				break
-			end
-		end
-
-		if straight and ranks[5] == 14 then
-			royal = true
-		end
-	end
-
-	if straight and royal and sameSuit then return "Royal Flush" end
-	if straight and sameSuit then return "Straight Flush" end
-	if groups[1] == 4 then return "Four of a Kind" end
-	if groups[1] == 3 and groups[2] == 2 then return "Full House" end
-	if sameSuit and n == 5 then return "Flush" end
-	if straight then return "Straight" end
-	if groups[1] == 3 then return "Three of a Kind" end
-	if groups[1] == 2 and groups[2] == 2 then return "Two Pair" end
-	if groups[1] == 2 then return "One Pair" end
-	return "High Card"
+---@return boolean
+local function isCard(card)
+    return card
+        and type(card.ord)=='number'
+        and type(card.ordinal)=='string'
+        and type(card.score)=='number'
+        and type(card.suit)=='string'
 end
-
--- Returns only the cards that form the given handType within a 1-5 card set.
--- Contributed by Gemini AI, clunky AF
----@param cards Card[]
----@param handType string
----@return Card[]
-local function filterScoringCards(cards, handType)
-	if handType == "Royal Flush"
-		or handType == "Straight Flush"
-		or handType == "Full House"
-		or handType == "Flush"
-		or handType == "Straight"
-	then
-		local copy = {}
-		for i, c in ipairs(cards) do
-			copy[i] = c
-		end
-		return copy
-	end
-
-	local counts = {}
-	for _, c in ipairs(cards) do
-		counts[c.ord] = (counts[c.ord] or 0) + 1
-	end
-
-	if handType == "Four of a Kind" then
-		local targetRank
-		for rank, cnt in pairs(counts) do
-			if cnt == 4 then
-				targetRank = rank
-				break
-			end
-		end
-		local result = {}
-		for _, c in ipairs(cards) do
-			if c.ord == targetRank then
-				result[#result + 1] = c
-			end
-		end
-		return result
-	end
-
-	if handType == "Three of a Kind" then
-		local targetRank
-		for rank, cnt in pairs(counts) do
-			if cnt == 3 then
-				targetRank = rank
-				break
-			end
-		end
-		local result = {}
-		for _, c in ipairs(cards) do
-			if c.ord == targetRank then
-				result[#result + 1] = c
-			end
-		end
-		return result
-	end
-
-	if handType == "Two Pair" then
-		local pairRanks = {}
-		for rank, cnt in pairs(counts) do
-			if cnt == 2 then
-				pairRanks[rank] = true
-			end
-		end
-		local result = {}
-		for _, c in ipairs(cards) do
-			if pairRanks[c.ord] then
-				result[#result + 1] = c
-			end
-		end
-		return result
-	end
-
-	if handType == "One Pair" then
-		local targetRank
-		for rank, cnt in pairs(counts) do
-			if cnt == 2 then
-				targetRank = rank
-				break
-			end
-		end
-		local result = {}
-		for _, c in ipairs(cards) do
-			if c.ord == targetRank then
-				result[#result + 1] = c
-			end
-		end
-		return result
-	end
-
-	-- "High Card": keep only the single highest-ordinal card
-	local bestCard = cards[1]
-	for i = 2, #cards do
-		if cards[i].ord > bestCard.ord then
-			bestCard = cards[i]
-		end
-	end
-	return { bestCard }
-end
-
----@class (exact) PokerHandInfo
----@field type string
----@field score integer
----@field cards Card[] (not real cards)
----@field value integer sum of all the card values
 
 ---@param hand Card[]
----@return PokerHandInfo
-function poker.handTypeEx(hand)
-
-	local function totalValue(cards)
-		local n = 0
-		for _, c in ipairs(cards) do
-			-- these aren't real cards, so we can't use Card:value()
-			-- n = n + math.min(c.ord, 10)
-			n = n + _G.CARDVALUES[c.ord]
-		end
-		return n
-	end
-
-	local function get_combinations(cards, k)
-	  return coroutine.create(function()
-		  local n = #cards
-		  local current_hand = {}
-
-		  local function generate(start_index)
-			  -- Base case: we have selected k cards
-			  if #current_hand == k then
-				  -- Yield a copy of the current hand
-				  local copy = {}
-				  for i = 1, k do
-					  copy[i] = current_hand[i]
-				  end
-				  coroutine.yield(copy)
-				  return
-			  end
-
-			  -- Recursive step: pick the next card from the remaining pool
-			  for i = start_index, n do
-				  table.insert(current_hand, cards[i])
-				  generate(i + 1)
-				  table.remove(current_hand) -- Backtrack
-			  end
-		  end
-
-		  generate(1)
-	  end)
-	end
-
-	if not hand or #hand == 0 then
-		assert(hand and #hand>0, 'Passing empty hand to poker.handTypeEx')
-   		return {type='', score=0, cards={}, value=0}
-	end
-	if #hand <= 5 then
-	  local t = poker.handType5(hand)
-		-- return {type=t, score=poker.handScore[t], cards=hand, value=totalValue(hand)}
-		local scoringCards = filterScoringCards(hand, t)
-		return {
-			type = t,
-			score = poker.handScore[t],
-			cards = scoringCards,
-			value = totalValue(scoringCards)
-		}
-	end
-	local co = get_combinations(hand, 5)
-	local bestType = 'High Card'
-	local bestScore = 0
-	local bestHand = {}
-	while true do
-		local success, result = coroutine.resume(co)
-		if not success or not result then break end
-		local typ = poker.handType5(result)
-		if poker.handScore[typ] > bestScore then
-		bestType = typ
-		bestScore = poker.handScore[typ]
-		bestHand = result
-		end
-	end
-	local scoringCards = filterScoringCards(bestHand, bestType)
-	return {
-		type = bestType,
-		score = bestScore,
-		cards = scoringCards,
-		value = totalValue(scoringCards)
-	}
-	-- return {type=bestType, score=bestScore, cards=bestHand, value=totalValue(bestHand)}
+local function isFlush(hand)
+    if #hand < 2 then
+        return false
+    end
+    local suit = hand[1].suit
+    for i = 2, #hand do
+        if hand[i].suit ~= suit then
+            return false
+        end
+    end
+    return true
 end
 
-return poker
+--- returns isStraight (boolean), isRoyalStraight (boolean)
+---@param hand Card[]
+---@return boolean, boolean
+local function checkStraight(hand)
+    if #hand ~= 5 then
+        return false, false
+    end
+
+    local vals = {}
+    for i = 1, 5 do
+        vals[i] = hand[i].ord
+    end
+    table.sort(vals)
+
+    for i = 2, 5 do
+        if vals[i] == vals[i - 1] then
+            return false, false
+        end
+    end
+
+    if vals[5] - vals[1] == 4 then
+        return true, (vals[1] == 10)
+    end
+
+    -- Wheel straight: A-2-3-4-5 -> sorted values are 2, 3, 4, 5, 14
+    if vals[1] == 2 and vals[2] == 3 and vals[3] == 4 and vals[4] == 5 and vals[5] == 14 then
+        return true, false
+    end
+
+    return false, false
+end
+
+-- Filters out kickers/unscored cards for rank-grouping hands.
+---@param hand Card[]
+---@param handType string
+---@return Card[]
+local function filterScoredCards(hand, handType)
+    assert(P.handInfo[handType])
+    -- TODO why not just return hand?
+    if P.handInfo[handType].cards == 5 then
+        local copy = {}
+        for i = 1, #hand do
+            copy[i] = hand[i]
+        end
+        return copy
+    end
+
+    if handType == 'High Card' then
+        local bestCard = hand[1]
+        local bestRank = hand[1].ord
+        for i = 2, #hand do
+            local r = hand[i].ord
+            if r > bestRank then
+                bestRank = r
+                bestCard = hand[i]
+            end
+        end
+        return { bestCard }
+    end
+
+    local rankCounts = {}
+    for i = 1, #hand do
+        local v = hand[i].ord
+        rankCounts[v] = (rankCounts[v] or 0) + 1
+    end
+
+    local targetCount = nil
+    if handType == 'Four of a Kind' then
+        targetCount = 4
+    elseif handType == 'Three of a Kind' then
+        targetCount = 3
+    elseif handType == 'Two Pair' or handType == 'One Pair' then
+        targetCount = 2
+    end
+    local scored = {}
+    for i = 1, #hand do
+        local v = hand[i].ord
+        if rankCounts[v] == targetCount then
+            scored[#scored + 1] = hand[i]
+        end
+    end
+    return scored
+end
+
+---@param hand Card[]
+---@return PokerInfo
+local function classifyHand(hand)
+    local rankCounts = {}
+    local totalScore = 0
+
+    for i = 1, #hand do
+        local v = hand[i].ord
+        rankCounts[v] = (rankCounts[v] or 0) + 1
+        totalScore = totalScore + hand[i].score
+    end
+
+    local fourCount, threeCount, pairCount = 0, 0, 0
+    for _, count in pairs(rankCounts) do
+        if count == 4 then
+            fourCount = fourCount + 1
+        elseif count == 3 then
+            threeCount = threeCount + 1
+        elseif count == 2 then
+            pairCount = pairCount + 1
+        end
+    end
+
+    local flush = (#hand == 5) and isFlush(hand)
+    local straight, royal = checkStraight(hand)
+
+    local handType
+    if flush and straight and royal then
+        handType = 'Royal Flush'
+    elseif flush and straight then
+        handType = 'Straight Flush'
+    elseif fourCount > 0 then
+        handType = 'Four of a Kind'
+    elseif threeCount > 0 and pairCount > 0 then
+        handType = 'Full House'
+    elseif flush then
+        handType = 'Flush'
+    elseif straight then
+        handType = 'Straight'
+    elseif threeCount > 0 then
+        handType = 'Three of a Kind'
+    elseif pairCount >= 2 then
+        handType = 'Two Pair'
+    elseif pairCount == 1 then
+        handType = 'One Pair'
+    else
+        handType = 'High Card'
+    end
+
+    local multiplier = P.handInfo[handType].score
+    local score = totalScore * multiplier
+    local scoredCards = filterScoredCards(hand, handType)
+
+    return {
+        handType = handType,
+        totalScore = totalScore,
+        multiplier = multiplier,
+        score = score,
+        cards = scoredCards,
+    }
+end
+
+---@param arr Card[] of card objects
+---@param k integer 5
+---@return Card[][]
+local function generateCombinations(arr, k)
+  local results = {}
+  local current = {}
+
+  local function backtrack(startIdx)
+    if #current == k then
+      local combo = {}
+      for i = 1, k do
+        combo[i] = current[i]
+      end
+      table.insert(results, combo)
+      return
+    end
+
+    local remainingNeeded = k - #current
+    for i = startIdx, #arr - remainingNeeded + 1 do
+      table.insert(current, arr[i])
+      backtrack(i + 1)
+      table.remove(current)
+    end
+  end
+
+  backtrack(1)
+  return results
+end
+
+---@param cards Card[]
+---@return PokerInfo|nil
+function P.findBestHand(cards)
+    assert(type(cards)=='table' and #cards>0)
+    assert(isCard(cards[1]))
+
+    ---@type Card[][]
+    local candidates
+    if #cards < 5 then
+        candidates = { cards }
+    else
+        candidates = generateCombinations(cards, 5)
+    end
+
+    local best
+    for i = 1, #candidates do
+        local eval = classifyHand(candidates[i])
+        if not best or eval.score > best.score then
+            best = eval
+        end
+    end
+
+    return best
+end
+
+return P

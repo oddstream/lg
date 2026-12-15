@@ -43,14 +43,13 @@ _G.SUIT2STRING = {
      ['♠'] = 'Spade'
 }
 
----@type integer[]
-_G.ALLORDS = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 }
+-- each card has immutable properties:
+-- an ordinal string '2' .. 'A' (external, drawn on card)
+-- an ordinal/rank number 2 .. 14 (internal use, sorting and ranking)
+-- a scoring value 2 .. 10 .. 11 (external)
+-- a suit string
 
----@type string[]
-_G.ORD2STRING = {'1','2','3','4','5','6','7','8','9','10','J','Q','K','A'}
-
----@type integer[]
-_G.CARDVALUES = {0,2,3,4,5,6,7,8,9,10,10,10,10,11}
+-- TODO use ordinal for the string and rank for the number to distinguish them
 
 ---@type string
 _G.ORD_FONT_NAME = 'assets/fonts/Acme-Regular.ttf'

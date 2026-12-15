@@ -102,17 +102,6 @@ function Baize.new(rounds)
     o.allPiles = { o.stock, o.discard, o.stash, o.botHand, o.apeHand }
 
     o.buttons = {}
-    if love.system.getOS() == 'Android' then
-        o.quitButton = Button.new({
-            state = 'enabled',
-            text = 'X',
-            radiusFactor = 4,
-            backColor = 'CornflowerBlue',
-            foreColor = 'Ivory',
-            fn = function() PopScene() end,
-        })
-        table.insert(o.buttons, o.quitButton)
-    end
 
     o.cardshopButton = Button.new({
         state = 'disabled',
@@ -146,8 +135,7 @@ function Baize.new(rounds)
                     o.apeHand:push(c)
                     o.jinn:notifyCardMove(c, o.stash, o.apeHand)
                     -- o.jinn setState apeDiscard handled by notifyCardMove
-                    -- local cost = c:value() * _G.SETTINGS.shopMarkup
-                    local cost = math.pow(c:value(), 2) * 2
+                    local cost = math.pow(c.score, 2) * 2
                     o.jinn.apeScoreThisRound = o.jinn.apeScoreThisRound - cost
                     Fly.new(o.apeHand,
                         o.apeScoreLabel,
@@ -691,18 +679,6 @@ function Baize:resize(w, h)
         p:fan()
     end
 
-    -- center the buttons on a vertical line 3/4 of a card width from the right margin of rectangle
-    local x = r.x + r.width - _G.SETTINGS.cardWidth * 0.75
-    if self.quitButton then
-        -- quit button at the top right
-        self.quitButton:resize(w, h)	-- recalc radius
-        local gap = self.quitButton.radius / 2
-        self.quitButton:setPosition(
-            x,
-            r.y + self.quitButton.radius + gap
-        )
-    end
-
     -- cardshop button to right of discard pile
     self.cardshopButton:resize(w, h)
     local dx, dy, dw, dh = self.discard:getRect()
@@ -710,6 +686,9 @@ function Baize:resize(w, h)
         dx + dw + (_G.SETTINGS.cardWidth * 0.75) + (self.cardshopButton.radius / 2),
         dy + dh / 2
     )
+
+    -- center the buttons on a vertical line 3/4 of a card width from the right margin of rectangle
+    local x = r.x + r.width - _G.SETTINGS.cardWidth * 0.75
 
     -- play, cashout buttons sit at bottom of the screen/rectangle
     for _, b in ipairs({self.playButton, self.cashoutButton}) do

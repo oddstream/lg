@@ -34,11 +34,13 @@ end
 ---@param packs integer
 function Stock:fill(packs)
     for pack = 1, packs do
-        for _, ord in ipairs(_G.ALLORDS) do
+        for ord = 2, 14 do
             for _, suit in ipairs(_G.ALLSUITS) do
                 local c = Card.new({
-                    pack =pack,
-                    ord = ord,
+                    pack = pack,
+                    ord = ord,  -- TODO rank
+                    ordinal = Card.ord2ordinal(ord),
+                    score = Card.ord2score(ord),
                     suit = suit,
                     prone = true,
                     x = self.x,

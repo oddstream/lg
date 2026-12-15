@@ -11,7 +11,7 @@ local util = require 'util'
 ---@field __tostring function
 ---@field size integer
 ---@field fanFactor number
----@field sel PokerHandInfo
+---@field sel PokerInfo|nil
 ---@field new function
 ---@field type string 'bot'|'ape'
 ---@field flipFunc function
@@ -24,7 +24,7 @@ local util = require 'util'
 ---@field getRect function
 ---@field repositionCards function
 ---@field numberSelected function
----@field createCopy function
+---@field getSelected function
 ---@field layout function(r:Rect)
 ---@field update function(dt_seconds:number)
 
@@ -208,16 +208,29 @@ function Hand:createCopy(what)
     if what == 'selected' then
         for _, c in ipairs(self.cards) do
             if c.selected then
-                table.insert(arr, {ord=c.ord, suit=c.suit})
+                table.insert(arr, c)
             end
         end
     else
         for _, c in ipairs(self.cards) do
+            table.insert(arr, c)
+        end
+    end
+    return arr
+end
+
+--[[
+---@return Card[]
+function Hand:getSelected()
+    local arr = {}
+    for _, c in ipairs(self.cards) do
+        if c.selected then
             table.insert(arr, {ord=c.ord, suit=c.suit})
         end
     end
     return arr
 end
+]]
 
 --- override base class Pile:resize() because Hand is wider than a stacked Pile
 ---@param w integer

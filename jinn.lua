@@ -8,7 +8,7 @@
 
 local log = require 'log'
 
-local poker = require 'poker with tie break'
+local poker = require 'poker'
 local Card  = require 'card'
 local Flash = require 'ui_flash'
 local Fly = require 'ui_fly'
@@ -20,8 +20,8 @@ local stateMessages = {
     ['recall'] = 'Recall cards to stock',
     ['apePlayOrDraw'] = 'Draw a card or Play',
     ['apeDiscard'] = 'Discard a card',
-    ['botPlayOrDraw'] = '',
-    ['botDiscard'] = '',
+    ['botPlayOrDraw'] = 'Bot is thinking',
+    ['botDiscard'] = 'Bot is thinking',
     ['cashout'] = 'Cashout',
     ['gameover'] = 'Game Over',
 }
@@ -42,6 +42,9 @@ local stateMessages = {
 ---@field apeScoreThisRound integer
 ---@field new function
 ---@field setState function
+---@field handChanged function
+---@flied botHandChanged function
+---@field apeHandChanged function
 ---@field isAllowed function
 ---@field canToggleSelect function
 ---@field notifyCardMove function
@@ -80,69 +83,73 @@ function Jinn:setState(state)
 end
 
 function Jinn:autoSelect()
-    local hand = self.baize.apeHand
-    local arr = hand:createCopy('all')
-    hand.sel = poker.handTypeEx(arr)
+    local hand, label = self.baize.apeHand, self.baize.apeSelLabel
+
+    hand:sort()
     for _, c in ipairs(hand.cards) do
         c:unselect()
     end
-    for _, cs in ipairs(hand.sel.cards) do
-        -- find cs in cards
-        for _, ch in pairs(hand.cards) do
-            if cs.ord == ch.ord and cs.suit == ch.suit then
-                ch:select()
-            end
+    hand.sel = poker.findBestHand(hand.cards)
+    if hand.sel then
+        log.info('selected', #hand.sel.cards, 'cards')
+        for _, c in ipairs(hand.sel.cards) do
+            c:select()
         end
-    end
-    self:apeHandChanged()
-    -- Flash.new(hand.sel.type .. ' ' .. util.cards(hand.sel.cards))
-end
-
-function Jinn:botHandChanged()
-    local hand, label = self.baize.botHand, self.baize.botSelLabel
-    hand:sort()
-
-    ---@type Card[]
-    local arr = hand:createCopy('all')
-    if #arr > 0 then
-        hand.sel = poker.handTypeEx(arr)
-        label.text = string.format('%s %d x %d = %d', hand.sel.type, hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
+        label.text = string.format('%s %d x %d = %d',
+            hand.sel.handType,
+            hand.sel.totalScore,
+            hand.sel.multiplier,
+            hand.sel.score)
     else
         hand.sel = nil
         label.text = ''
     end
+    hand:fan()
+end
 
-    -- allowing bot cards to be visibly selected is too useful for ape
-    -- but might be useful later as a boon/buff/joker/bonus
-    -- 	for _, c in ipairs(hand.cards) do
-    -- 		c:unselect()
-    -- 	end
-    -- 	if hand.sel then
-    -- 		for _, cs in ipairs(hand.sel.cards) do
-    -- 			-- find cs in bot cards
-    -- 			for _, ch in pairs(hand.cards) do
-    -- 				if cs.ord == ch.ord and cs.suit == ch.suit then
-    -- 					ch:select()
-    -- 				end
-    -- 			end
-    -- 		end
-    -- end
+function Jinn:botHandChanged()
+    local hand, label = self.baize.botHand, self.baize.botSelLabel
+
+    hand:sort()
+
+    hand.sel = poker.findBestHand(hand.cards)
+    if hand.sel then
+        label.text = string.format('%s %d x %d = %d',
+            hand.sel.handType,
+            hand.sel.totalScore,
+            hand.sel.multiplier,
+            hand.sel.score)
+    else
+        hand.sel = nil
+        label.text = ''
+    end
 
     hand:fan()
 end
 
 function Jinn:apeHandChanged()
     local hand, label = self.baize.apeHand, self.baize.apeSelLabel
+
     hand:sort()
-    ---@type Card[]
-    local arr = hand:createCopy('selected')
-    if #arr > 0 then
-        hand.sel = poker.handTypeEx(arr)
-        label.text = string.format('%s %d x %d = %d', hand.sel.type, hand.sel.value, hand.sel.score, hand.sel.value * hand.sel.score)
-    else
+
+    local selectedCards = hand:createCopy('selected')
+    if #selectedCards == 0 then
         hand.sel = nil
         label.text = ''
+    else
+        hand.sel = poker.findBestHand(selectedCards)
+        if hand.sel then
+            label.text = string.format('%s %d x %d = %d',
+                hand.sel.handType,
+                hand.sel.totalScore,
+                hand.sel.multiplier,
+                hand.sel.score)
+        else
+            hand.sel = nil
+            label.text = ''
+        end
     end
+
     hand:fan()
 end
 
@@ -221,61 +228,30 @@ function Jinn:play()
         c:flipUp()
     end
 
-    -- select bot cards
+    -- show selected bot cards
     for _, c in ipairs(self.baize.botHand.cards) do
         c:unselect()
     end
-    for _, cs in ipairs(self.baize.botHand.sel.cards) do
-        -- find cs in bot cards
-        for _, ch in pairs(self.baize.botHand.cards) do
-            if cs.ord == ch.ord and cs.suit == ch.suit then
-                ch:select()
-            end
-        end
+    for _, c in ipairs(self.baize.botHand.sel.cards) do
+        c:select()
     end
     -- refan to show selected bot cards
     self.baize.botHand:fan()
 
+    -- cashout state enables the bot hand type label
     self:setState 'cashout'
-end
-
----@param cards Card[]
----@return integer
-local function totalValue(cards)
-    local n = 0
-    for _, c in ipairs(cards) do
-        -- these aren't real cards, so we can't use Card:value()
-        -- n = n + math.min(c.ord, 10)
-        n = n + _G.CARDVALUES[c.ord]
-    end
-    return n
 end
 
 function Jinn:cashout()
     -- ape or bot has pressed the cashout button
     assert(self.baize.botHand.sel)
 
-    local apeScore = 0
-    local apeValue = 0
+    local botTotal = self.baize.botHand.sel.score
+
     local apeTotal = 0
     if self.baize.apeHand.sel then
-        apeScore = self.baize.apeHand.sel.score
-        apeValue = totalValue(self.baize.apeHand.sel.cards)
-        apeTotal = apeValue * apeScore
+        apeTotal = self.baize.apeHand.sel.score
     end
-    local botValue = totalValue(self.baize.botHand.sel.cards)
-    local botScore = self.baize.botHand.sel.score
-    local botTotal = botValue * botScore
-
---[[
-    if botTotal > apeTotal then
-        Flash.new(string.format('Bot wins hand %d to %d', botTotal, apeTotal))
-    elseif apeTotal > botTotal then
-        Flash.new(string.format('Ape wins hand %d to %d', apeTotal, botTotal))
-    else
-        Flash.new('Hand drawn')
-    end
-]]
 
     self.botScoreThisRound = self.botScoreThisRound + botTotal
     if botTotal > 0 then
@@ -297,17 +273,7 @@ function Jinn:cashout()
                 end
             )
     end
---[[
-    -- move selected bot cards to discard
-    local src = self.baize.botHand.cards
-    for i = #src, 1, -1 do
-        if src[i].selected then
-            src[i]:unselect()
-            local c = table.remove(src, i)
-            self.baize.discard:pushFront(c)
-        end
-    end
-]]
+
     -- move selected bot cards to stash
     local src = self.baize.botHand.cards
     for i = #src, 1, -1 do
@@ -327,17 +293,7 @@ function Jinn:cashout()
         self.baize.botHand:push(self.baize.stock:pop())
     end
     self:botHandChanged()
---[[
-    -- move selected ape cards to discard
-    src = self.baize.apeHand.cards
-    for i = #src, 1, -1 do
-        if src[i].selected then
-            src[i]:unselect()
-            local c = table.remove(src, i)
-            self.baize.discard:pushFront(c)
-        end
-    end
-]]
+
     -- move selected ape cards to stash
     src = self.baize.apeHand.cards
     for i = #src, 1, -1 do
@@ -417,14 +373,8 @@ function Jinn:action()
         self.botScoreThisRound = 0
         self.apeScoreThisRound = 0
 
-        if self.botRoundsWon > self.apeRoundsWon then
-            self.baize.botHand:setSize(math.max(5, self.baize.botHand.size - 1))
-        elseif self.botRoundsWon < self.apeRoundsWon then
-            self.baize.botHand:setSize(math.min(8, self.baize.botHand.size + 1))
-        else
-            self.baize.botHand:setSize(7)
-        end
-        self.baize.apeHand:setSize(7)
+        -- self.baize.botHand:setSize(7)
+        -- self.baize.apeHand:setSize(7)
 
         self.baize:deal()
         self:botHandChanged()
@@ -442,6 +392,7 @@ function Jinn:action()
         self.baize.botScoreLabel.text = string.format('Bot %d', self.botScoreThisRound)
         self.baize.apeScoreLabel.text = string.format('Ape %d', self.apeScoreThisRound)
 
+        -- self.baize.botHand.sel was set by botHandChanged()
         self.baize.apeHand.sel = nil
 
         if self.hand % 2 == 0 then
@@ -464,22 +415,7 @@ function Jinn:action()
     elseif self.state == 'botPlayOrDraw' then
         -- bot must play, or take a card from stock or discard
 
---[[
-        assert(self.baize.botHand.sel)
-
-        local botTotal = self.baize.botHand.sel.value * self.baize.botHand.sel.score
-
-        -- ape may have nothing selected, so cheat and see what their best hand might be
-        local apeTotal = 0
-        if self.baize.apeHand.sel then
-            apeTotal = self.baize.apeHand.sel.value * self.baize.apeHand.sel.score
-        else
-            local arr = self.baize.apeHand:createCopy('all')
-            local info = poker.handTypeEx(arr)
-            apeTotal = info.value * info.score
-        end
-]]
-        if  self.baize.botHand.sel.score > 10 then	-- better than three of a kind
+        if  self.baize.botHand.sel.multiplier > 10 then	-- better than 'Three of a Kind'
             self:play()
         elseif not next(self.baize.stock.cards) then
             self:play()
@@ -493,17 +429,21 @@ function Jinn:action()
             local arr = self.baize.botHand:createCopy('all')
             local sc = self.baize.stock:peek()
             if sc then
-                table.insert(arr, {ord=sc.ord, suit=sc.suit})
-                local info = poker.handTypeEx(arr)
-                stockScore = info.value * info.score
+                table.insert(arr, sc)
+                local info = poker.findBestHand(arr)
+                if info then
+                    stockScore = info.score
+                end
             end
 
             arr = self.baize.botHand:createCopy('all')
             local dc = self.baize.discard:peek()
             if dc then
-                table.insert(arr, {ord=dc.ord, suit=dc.suit})
-                local info = poker.handTypeEx(arr)
-                discardScore = info.value * info.score
+                table.insert(arr, dc)
+                local info = poker.findBestHand(arr)
+                if info then
+                    discardScore = info.score
+                end
             end
 
             if stockScore > 0 or discardScore > 0 then
@@ -535,6 +475,7 @@ function Jinn:action()
 
         local function _existsIn(card, list)
             for _, c in ipairs(list) do
+                -- allow for multiple packs
                 if c.ord == card.ord and c.suit == card.suit then
                     return true
                 end
@@ -545,7 +486,7 @@ function Jinn:action()
         local discardCandidates = {}
         for _, c in ipairs(self.baize.botHand.cards) do
             if not _existsIn(c, self.baize.botHand.sel.cards) then
-                table.insert(discardCandidates, 1, {ord=c.ord, suit=c.suit})
+                table.insert(discardCandidates, 1, c)
             end
         end
         if not next(discardCandidates) then
@@ -558,17 +499,20 @@ function Jinn:action()
         for _, c in ipairs(discardCandidates) do
             local arr = self.baize.apeHand:createCopy('all')
             table.insert(arr, c)
-            local info = poker.handTypeEx(arr)
-            local score = info.value * info.score
-            if score < lowestApeScore then
-                lowestApeScore = score
-                lowestCard = c
+            local info = poker.findBestHand(arr)
+            if info then
+                local score = info.score
+                if score < lowestApeScore then
+                    lowestApeScore = score
+                    lowestCard = c
+                end
             end
         end
 
         local discardIndex = 0
         if lowestCard then
             for i, c in ipairs(self.baize.botHand.cards) do
+                -- allow for multiple packs
                 if c.ord == lowestCard.ord and c.suit == lowestCard.suit then
                     discardIndex = i
                     break
@@ -583,20 +527,6 @@ function Jinn:action()
             discardIndex = #self.baize.botHand.cards
         end
 
---[[
-        local discardIndex = 0
-        for i = #self.baize.botHand.cards, 1, -1 do
-            local c = self.baize.botHand.cards[i]
-            if not _existsIn(c, self.baize.botHand.sel.cards) then
-                discardIndex = i
-                break
-            end
-        end
-        if discardIndex == 0 then
-            log.warn('bot cannot choose a card to discard')
-            discardIndex = #self.baize.botHand.cards
-        end
-]]
         local c = self.baize.botHand:removeByIndex(discardIndex)
         -- log.trace(c, c.ord, c.suit)
         -- string.format() and string.concat don't like suit characters

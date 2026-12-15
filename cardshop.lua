@@ -72,8 +72,7 @@ function Cardshop.new(stash, resultCallback)
         local l = Label.new({
             foreColor = 'Ivory',
             state = 'enabled',
-            -- text = tostring(c:value() * _G.SETTINGS.shopMarkup)
-            text = tostring(math.pow(c:value(), 2) * 2)
+            text = tostring(math.pow(c.score, 2) * 2)
         })
         table.insert(o.labels, l)
     end
