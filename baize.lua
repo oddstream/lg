@@ -12,10 +12,8 @@ local Scene = require 'scene'
 local Pile = require 'pile'
 local Stock = require 'stock'
 local Discard = require 'discard'
-local Stash = require 'stash'
 local Hand = require 'hand'
 local Card = require 'card'
-local Cardshop = require 'cardshop'
 local util = require 'util'
 local jinn = require 'jinn'
 
@@ -32,24 +30,25 @@ local jinn = require 'jinn'
 ---@field __tostring function
 ---@field stroke table
 ---@field allLabels Label[]
----@field leftLabels Label[]
+---@field rightLabels Label[]
+---@field botHandLabels Label[]
+---@field apeHandLabels Label[]
 ---@field buttons Button[]
 ---@field widgets Widget[]
----@field selectButton Widget
----@field playButton Widget
+---@field knockButton Widget
 ---@field cashoutButton Widget
 ---@field roundLabel Label
 ---@field botRoundsWonLabel Label
 ---@field apeRoundsWonLabel Label
----@field handLabel Label
----@field botSelLabel Label
----@field botScoreLabel Label
----@field apeSelLabel Label
----@field apeScoreLabel Label
 ---@field stateLabel Label
+---@field stock Stock
+---@field discard Discard
+---@field botHand Hand
+---@field apeHand Hand
 ---@field new function
 ---@field load function
 ---@field unload function
+---@field recall function
 ---@field deal function
 ---@field findCardAt function
 ---@field findPileAt function
@@ -62,11 +61,6 @@ local jinn = require 'jinn'
 ---@field resize function
 ---@field update function
 ---@field draw function
----@field stock Stock
----@field discard Discard
----@field stash Pile
----@field botHand Hand
----@field apeHand Hand
 
 local Baize = {}
 Baize.__index = Baize
@@ -90,115 +84,61 @@ function Baize.new(rounds)
         o.discard = Discard.new()
         o.discard:layout(r)
 
-        o.stash = Stash.new()
-        o.stash:layout(r)
-
         o.botHand = Hand.new('bot')
         o.botHand:layout(r)
         o.apeHand = Hand.new('ape')
         o.apeHand:layout(r)
     end
 
-    o.allPiles = { o.stock, o.discard, o.stash, o.botHand, o.apeHand }
+    o.allPiles = { o.stock, o.discard, o.botHand, o.apeHand }
 
     o.buttons = {}
-
-    o.cardshopButton = Button.new({
-        state = 'disabled',
-        text = 'Shop',
-        radiusFactor = 2,
-        backColor = 'CornflowerBlue',
-        foreColor = 'Ivory',
-        statemap = {
-            ['setup']           = 'hidden',
-            ['gameover']        = 'hidden',
-            ['apePlayOrDraw']   = function()
-                if next(o.stash.cards) then
-                    return 'enabled'
-                else
-                    return 'disabled'
-                end
-            end,
-            ['apeDiscard']      = 'hidden',
-            ['botPlayOrDraw']   = 'hidden',
-            ['botDiscard']      = 'hidden',
-            ['cashout']         = 'hidden',
-        },
-        fn = function()
-            TransitionToScene(Cardshop.new(o.stash,
-                ---@param c Card
-                function(c)
-                    -- log.info('card returned is', c)
-                    local idx = o.stash:indexOf(c)
-                    assert(idx, 'Cannot find card selected in shop in stash')
-                    o.stash:removeByIndex(idx)
-                    o.apeHand:push(c)
-                    o.jinn:notifyCardMove(c, o.stash, o.apeHand)
-                    -- o.jinn setState apeDiscard handled by notifyCardMove
-                    local cost = math.pow(c.score, 2) * 2
-                    o.jinn.apeScoreThisRound = o.jinn.apeScoreThisRound - cost
-                    Fly.new(o.apeHand,
-                        o.apeScoreLabel,
-                        string.format('-%d', cost),
-                        function()
-                            o.apeScoreLabel.text = string.format('Ape %d', o.jinn.apeScoreThisRound)
-                        end
-                    )
-                end)
-            )
-        end,
-    })
-    table.insert(o.buttons, o.cardshopButton)
-
-    o.selectButton = Button.new({
+--[[
+    o.sortButton = Button.new({
         state = 'enabled',
-        text = 'Select',
+        text = 'Sort',
         radiusFactor = 2,
         backColor = 'CornflowerBlue',
         foreColor = 'Ivory',
         statemap = {
             ['setup']			= 'disabled',
             ['gameover']		= 'disabled',
-            ['apePlayOrDraw']	= 'enabled',
+            ['apeKnockOrDraw']	= 'enabled',
             ['apeDiscard']		= 'enabled',
-            ['botPlayOrDraw']	= 'enabled',
+            ['botKnockOrDraw']	= 'enabled',
             ['botDiscard']		= 'enabled',
             ['cashout']			= 'enabled',
         },
-        fn = function() o.jinn:autoSelect() end,
+        fn = function()
+            local meldScore, deadwood = o.jinn:findMelds(o.apeHand.cards)
+            o.apeHand.meldScore = meldScore
+            o.apeHand:sort()
+            o.apeHand:fan()
+            log.info('ape hand score', meldScore, 'deadwood', deadwood)
+        end,
     })
-    table.insert(o.buttons, o.selectButton)
-
-    o.playButton = Button.new({
+    table.insert(o.buttons, o.sortButton)
+]]
+    o.knockButton = Button.new({
         state = 'enabled',
-        text = 'Play',
+        text = 'Knock',
         radiusFactor = 2,
         backColor = 'CornflowerBlue',
         foreColor = 'Ivory',
         statemap = {
             ['setup']           = 'disabled',
             ['gameover']        = 'hidden',
-            ['apePlayOrDraw']   = function()
-                if o.apeHand.sel == nil then
-                    return 'disabled'
-              	else
-                  	return 'enabled'
-                end
-            end,
+            ['apeKnockOrDraw']  = 'enabled',
             ['apeDiscard']      = 'disabled',
-            ['botPlayOrDraw']   = 'disabled',
+            ['botKnockOrDraw']  = 'disabled',
             ['botDiscard']      = 'disabled',
             ['cashout']         = 'hidden',
         },
         fn = function()
-            if o.apeHand.sel == nil then
-                Flash.new('Select some cards then Play')
-            else
-                o.jinn:play()
-            end
+            o.jinn:knock()
         end
     })
-    table.insert(o.buttons, o.playButton)
+    table.insert(o.buttons, o.knockButton)
 
     o.cashoutButton = Button.new({
         state = 'hidden',
@@ -209,9 +149,9 @@ function Baize.new(rounds)
         statemap = {
             ['setup']           = 'hidden',
             ['gameover']        = 'hidden',
-            ['apePlayOrDraw']   = 'hidden',
+            ['apeKnockOrDraw']  = 'hidden',
             ['apeDiscard']      = 'hidden',
-            ['botPlayOrDraw']   = 'hidden',
+            ['botKnockOrDraw']  = 'hidden',
             ['botDiscard']      = 'hidden',
             ['cashout']         = 'enabled',
         },
@@ -234,6 +174,35 @@ function Baize.new(rounds)
         foreColor = 'Ivory',
         state = 'enabled',
     })
+
+    o.botHandLabels = {}
+    o.apeHandLabels = {}
+    for _ = 1, 5 do
+        table.insert(o.botHandLabels,
+            Label.new({
+                justify = 'left',
+                foreColor = 'Ivory',
+                -- backColor = 'Green',
+                state = 'enabled',
+                statemap = {
+                    ['setup']           = 'hidden',
+                    ['recall']          = 'hidden',
+                    ['gameover']        = 'hidden',
+                    ['apeKnockOrDraw']  = 'hidden',
+                    ['apeDiscard']      = 'hidden',
+                    ['botKnockOrDraw']  = 'hidden',
+                    ['botDiscard']      = 'hidden',
+                    ['cashout']         = 'enabled',
+                },
+            }))
+        table.insert(o.apeHandLabels,
+            Label.new({
+                justify = 'left',
+                foreColor = 'Ivory',
+                -- backColor = 'Black',
+                state = 'enabled'
+            }))
+    end
     -- o.botTotalScoreLabel = Label.new({
     --     backColor = 'Black',
     --     foreColor = 'Ivory',
@@ -245,71 +214,35 @@ function Baize.new(rounds)
     --     state = 'enabled',
     -- })
 
-    o.handLabel = Label.new({
-        backColor = 'DarkGreen',
-        foreColor = 'Ivory',
-        state = 'enabled',
-    })
-
-    o.botScoreLabel = Label.new({
-        backColor = 'DarkGreen',
-        foreColor = 'Ivory',
-        state = 'enabled',
-    })
-    o.botSelLabel = Label.new({
-        -- backColor = 'DarkGreen',
-        foreColor = 'Ivory',
-        state = 'enabled',
-        statemap = {
-            ['setup']           = 'hidden',
-            ['gameover']        = 'hidden',
-            ['apePlayOrDraw']   = 'hidden',
-            ['apeDiscard']      = 'hidden',
-            ['botPlayOrDraw']   = 'hidden',
-            ['botDiscard']      = 'hidden',
-            ['cashout']         = 'enabled',
-        },
-    })
-
-    o.apeScoreLabel = Label.new({
-        backColor = 'DarkGreen',
-        foreColor = 'Ivory',
-        state = 'enabled',
-    })
-    o.apeSelLabel = Label.new({
-        -- backColor = 'DarkGreen',
-        -- backColor = 'Black',
-        foreColor = 'Ivory',
-        state = 'enabled',
-    })
     o.stateLabel = Label.new({
         -- backColor = 'DarkGreen',
         foreColor = 'Ivory',
         state = 'enabled',
-        statemap = {
-            ['setup']           = 'hidden',
-            ['gameover']        = 'hidden',
-            ['apePlayOrDraw']   = 'enabled',
-            ['apeDiscard']      = 'enabled',
-            ['botPlayOrDraw']   = 'hidden',
-            ['botDiscard']      = 'hidden',
-            ['cashout']         = 'hidden',
-        },
+        -- statemap = {
+        --     ['setup']           = 'hidden',
+        --     ['recall']          = 'hidden',
+        --     ['gameover']        = 'hidden',
+        --     ['apeKnockOrDraw']   = 'enabled',
+        --     ['apeDiscard']      = 'enabled',
+        --     ['botKnockOrDraw']   = 'hidden',
+        --     ['botDiscard']      = 'hidden',
+        --     ['cashout']         = 'hidden',
+        -- },
     })
     o.allLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
         -- o.botTotalScoreLabel, o.apeTotalScoreLabel,
-        o.handLabel,
-        o.botScoreLabel, o.botSelLabel,
-        o.apeScoreLabel, o.apeSelLabel,
         o.stateLabel
     }
-    o.leftLabels = {
+    for i = 1, 5 do
+        table.insert(o.allLabels, o.botHandLabels[i])
+    end
+    for i = 1, 5 do
+        table.insert(o.allLabels, o.apeHandLabels[i])
+    end
+    o.rightLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
         -- o.botTotalScoreLabel, o.apeTotalScoreLabel,
-        o.handLabel,
-        o.botScoreLabel,
-        o.apeScoreLabel,
     }
 
     o.widgets = {}
@@ -341,7 +274,7 @@ end
 
 function Baize:recall()
     -- recall all cards from all piles (not stock) to stock
-    for _, p in ipairs({self.stash, self.botHand, self.discard, self.apeHand}) do
+    for _, p in ipairs({self.botHand, self.discard, self.apeHand}) do
         while next(p.cards) do
             self.stock:push(p:pop())
         end
@@ -462,11 +395,6 @@ function Baize:mousePressed(x, y, button, istouch, presses)
         log.warn('mousePressed', button, 'already a stroke')
         return
     end
-    if button == 2 then
-        self.stroke = {init = {x = x, y = y}}
-        love.mouse.setVisible(false)
-        return
-    end
     local c = self:findCardAt(x, y)
     if c then
         if not c:static() then
@@ -528,14 +456,6 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
         return
     end
     love.mouse.setVisible(true)
-    if button == 2 then
-        for _, c in ipairs(self.apeHand.cards) do
-            c:unselect()
-        end
-        self.jinn:apeHandChanged()
-        self.stroke = nil
-        return
-    end
     if self.stroke.objectType == 'card' then
         local c = self.stroke.object
         -- card:wasDragged allows the card to move a little when tapped
@@ -601,12 +521,6 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
                 else
                     c:cancelDrag()
                 end
-            elseif c.owner == self.apeHand then
-                c:stopDrag()
-                if self.jinn:canToggleSelect(c) then
-                    c:toggleSelect()
-                    self.jinn:notifyCardTapped(c)
-                end
             else
                 c:cancelDrag()
             end
@@ -645,8 +559,6 @@ end
 function Baize:keyPressed(key)
     if key == 'escape' or key == 'backspace' then
         PopScene()	-- pop Baize to go back to Menu
-    elseif key == 'a' then
-        self.jinn:autoSelect()
     elseif key == 'f' then
         for _, c in ipairs(self.botHand.cards) do
             c:flip()
@@ -679,19 +591,11 @@ function Baize:resize(w, h)
         p:fan()
     end
 
-    -- cardshop button to right of discard pile
-    self.cardshopButton:resize(w, h)
-    local dx, dy, dw, dh = self.discard:getRect()
-    self.cardshopButton:setPosition(
-        dx + dw + (_G.SETTINGS.cardWidth * 0.75) + (self.cardshopButton.radius / 2),
-        dy + dh / 2
-    )
-
     -- center the buttons on a vertical line 3/4 of a card width from the right margin of rectangle
     local x = r.x + r.width - _G.SETTINGS.cardWidth * 0.75
 
-    -- play, cashout buttons sit at bottom of the screen/rectangle
-    for _, b in ipairs({self.playButton, self.cashoutButton}) do
+    -- knock, cashout buttons sit on top of each other at bottom of the screen/rectangle
+    for _, b in ipairs({self.knockButton, self.cashoutButton}) do
         b:resize(w, h)	-- recalc radius
         local gap = b.radius / 2
         b:setPosition(
@@ -699,45 +603,39 @@ function Baize:resize(w, h)
             r.y + r.height - b.radius - gap
         )
     end
-    -- select button sits above Play/Cashout buttons
-    self.selectButton:resize(w, h)
-    self.selectButton:setPosition(
-        x,
-        self.playButton.y - (self.selectButton.radius * 2) - (self.selectButton.radius / 2)
-    )
+
+    -- sort button sits above Play/Cashout buttons
+    -- self.sortButton:resize(w, h)
+    -- self.sortButton:setPosition(
+    --     x,
+    --     self.knockButton.y - (self.sortButton.radius * 2) - (self.sortButton.radius / 2)
+    -- )
 
     for _, l in ipairs(self.allLabels) do
         l:resize(w, h)
     end
     local y = r.y
-    for _, l in ipairs(self.leftLabels) do
-        l:setPosition(r.x, y)
+    for _, l in ipairs(self.rightLabels) do
+        l:setPosition(r.width - l.width, y)
         y = y + l.height
     end
 
-    local hx, hy, hw, hh = self.botHand:getRect()
-    -- self.botScoreLabel:setPosition(hx + hw, hy)
-    self.botSelLabel:setPosition(hx + (hw/2) - (self.botSelLabel.width/2), hy + hh)
-
-    hx, hy, hw, hh = self.apeHand:getRect()
-    -- self.apeScoreLabel:setPosition(hx + hw, hy)
-    self.apeSelLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy + hh)
-
-    self.stateLabel:setPosition(hx + (hw/2) - (self.apeSelLabel.width/2), hy - hh / 2)
-end
-
----@return boolean
-function Baize:allCardsStatic()
-    -- experimental - wait for cards to stop animating
-    for _, p in ipairs(self.allPiles) do
-        for _, c in ipairs(p.cards) do
-            if not c:static() then
-                log.trace('...')
-                return false
-            end
-        end
+    y = r.y
+    for i = 1, 5 do
+        self.botHandLabels[i]:setPosition(r.x, y)
+        y = y + self.botHandLabels[i].height
     end
-    return true
+
+    y = r.height - (self.apeHandLabels[1].height * 5)
+    for i = 1, 5 do
+        self.apeHandLabels[i]:setPosition(r.x, y)
+        y = y + self.apeHandLabels[i].height
+    end
+
+    y = (self.stock.y + _G.SETTINGS.cardHeight) + (_G.SETTINGS.cardHeight/2)
+    self.stateLabel:setPosition(
+        r.width/2 - self.stateLabel.width/2,
+        y - self.stateLabel.height/2)
 end
 
 ---@param dt_seconds number
@@ -828,6 +726,9 @@ function Baize:draw()
     for _, p in ipairs(self.allPiles) do
         p:drawBling()
     end
+
+    -- util.setColor('Black', 0.6)
+    -- util.printCentered(self.jinn.state, 0, 0, love.graphics.getWidth(), love.graphics.getHeight()/2)
 end
 
 return Baize

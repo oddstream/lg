@@ -13,7 +13,7 @@ local util = require 'util'
 ---@field x integer
 ---@field y integer
 ---@field prone boolean
----@field selected boolean
+---@field meld integer 0:not in a meld, 1..5:in a meld, 6:deadwood
 ---@field hidden boolean
 ---@field flipWidth number
 ---@field flipDirection number
@@ -29,9 +29,6 @@ local util = require 'util'
 ---@field isCard function
 ---@field value function
 ---@field new function
----@field select function
----@field unselect function
----@field toggleSelect function
 ---@field setPosition function
 ---@field getPosition function
 ---@field getRect function
@@ -104,8 +101,9 @@ function Card.new(o)
     assert(type(o.x)=='number')
     assert(type(o.y)=='number')
 
-    o.hidden = false
     o.textureId = util.cardTextureId(o.ord, o.suit)	-- used as index/key into Card Texture Library
+    o.meld = 0
+    o.hidden = false
 
     -- cards have to flip faster than they transition
     -- remember that flipping happens in two steps
@@ -148,18 +146,6 @@ function Card:getStaticRect()
     else
         return self.x, self.y, _G.SETTINGS.cardWidth, _G.SETTINGS.cardHeight
     end
-end
-
-function Card:select()
-    self.selected = true
-end
-
-function Card:unselect()
-    self.selected = false
-end
-
-function Card:toggleSelect()
-    self.selected = not self.selected
 end
 
 function Card:_startFlip()
@@ -392,6 +378,14 @@ function Card:draw()
         love.graphics.draw(img, x - 3, y - 3)
     else
         love.graphics.draw(img, x, y)
+    end
+
+    -- if self.meld > 0 and self.meld < 6 then
+    if not self.prone then
+        love.graphics.setFont(_G.UI_FONT)
+        love.graphics.setColor(0,0,0,0.5)
+        love.graphics.print(tostring(self.meld), x, y)
+        love.graphics.setColor(1,1,1,1)
     end
 end
 

@@ -104,7 +104,7 @@ function Util.createGradientCanvas(color)
     local canvas = love.graphics.newCanvas(ww, wh)
     love.graphics.setCanvas({canvas, stencil=true})	-- direct drawing operations to the canvas
 
-    local amount = 0.3333
+    local amount = 0.666    -- increase this to increase effect
     local r, g, b, a = love.math.colorFromBytes(unpack(color))
     local amt = 1.0 + amount
     local frontColor = {r * amt, g * amt, b * amt, a}
@@ -163,6 +163,22 @@ end
 ---@param y number
 ---@param w number
 ---@param h number
+function Util.printLeft(text, x, y, w, h)
+    assert(type(text)=='string')
+    local font = love.graphics.getFont()
+    if not font then return end
+    local tw = font:getWidth(text)
+    local th = font:getHeight()
+    love.graphics.print(text,
+        x + font:getWidth('M'),
+        y + h/2 - th/2)
+end
+
+---@param text string
+---@param x number
+---@param y number
+---@param w number
+---@param h number
 function Util.printCentered(text, x, y, w, h)
     assert(type(text)=='string')
     local font = love.graphics.getFont()
@@ -174,7 +190,6 @@ function Util.printCentered(text, x, y, w, h)
         y + h/2 - th/2)
 end
 
---[[
 ---@param c Card
 ---@return string
 function Util.card(c)
@@ -186,10 +201,9 @@ end
 function Util.cards(cards)
     local str = ''
     for _, c in ipairs(cards) do
-        str = str .. Util.card(c)
+        str = str .. Util.card(c) .. ' '
     end
     return str
 end
-]]
 
 return Util

@@ -4,9 +4,9 @@ local P = {}
 
 ---@class (exact) PokerInfo
 ---@field handType string
----@field totalScore integer
+---@field cardScoreSum integer
 ---@field multiplier integer
----@field score integer
+---@field score integer cardScoreSum * multiplier
 ---@field cards Card[]
 
 P.handInfo = {
@@ -83,13 +83,8 @@ end
 ---@return Card[]
 local function filterScoredCards(hand, handType)
     assert(P.handInfo[handType])
-    -- TODO why not just return hand?
     if P.handInfo[handType].cards == 5 then
-        local copy = {}
-        for i = 1, #hand do
-            copy[i] = hand[i]
-        end
-        return copy
+        return hand
     end
 
     if handType == 'High Card' then
@@ -133,12 +128,12 @@ end
 ---@return PokerInfo
 local function classifyHand(hand)
     local rankCounts = {}
-    local totalScore = 0
+    local cardScoreSum = 0
 
     for i = 1, #hand do
         local v = hand[i].ord
         rankCounts[v] = (rankCounts[v] or 0) + 1
-        totalScore = totalScore + hand[i].score
+        cardScoreSum = cardScoreSum + hand[i].score
     end
 
     local fourCount, threeCount, pairCount = 0, 0, 0
@@ -179,12 +174,12 @@ local function classifyHand(hand)
     end
 
     local multiplier = P.handInfo[handType].score
-    local score = totalScore * multiplier
+    local score = cardScoreSum * multiplier
     local scoredCards = filterScoredCards(hand, handType)
 
     return {
         handType = handType,
-        totalScore = totalScore,
+        cardScoreSum = cardScoreSum,
         multiplier = multiplier,
         score = score,
         cards = scoredCards,
@@ -221,7 +216,7 @@ local function generateCombinations(arr, k)
 end
 
 ---@param cards Card[]
----@return PokerInfo|nil
+---@return PokerInfo
 function P.findBestHand(cards)
     assert(type(cards)=='table' and #cards>0)
     assert(isCard(cards[1]))
@@ -241,6 +236,8 @@ function P.findBestHand(cards)
             best = eval
         end
     end
+
+    assert(best)
 
     return best
 end

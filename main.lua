@@ -97,7 +97,7 @@ end
 ---@param args table
 ---@diagnostic disable-next-line: duplicate-set-field
 function love.load(args)
-    math.randomseed(os.time())
+    math.randomseed(os.time() + love.mouse.getX() + love.mouse.getY())
     -- print(love.filesystem.getUserDirectory())	-- /home/gilbert/
     -- print(love.filesystem.getIdentity())		-- ginpoker
     -- print(love.system.getOS())					-- Linux

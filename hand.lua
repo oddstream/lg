@@ -11,7 +11,9 @@ local util = require 'util'
 ---@field __tostring function
 ---@field size integer
 ---@field fanFactor number
----@field sel PokerInfo|nil
+---@field meldScore integer sum of all found melds in this hand's cards
+---@field deadwood integer sum of all card score in this hand's deadwood
+---@field strs string[] explanations of melds and their scores
 ---@field new function
 ---@field type string 'bot'|'ape'
 ---@field flipFunc function
@@ -20,10 +22,10 @@ local util = require 'util'
 ---@field fan function
 ---@field sort function
 ---@field setSize function
+---@field createCopy function
 ---@field getWidth function
 ---@field getRect function
 ---@field repositionCards function
----@field numberSelected function
 ---@field getSelected function
 ---@field layout function(r:Rect)
 ---@field update function(dt_seconds:number)
@@ -48,7 +50,7 @@ function Hand.new(type)
     else
         o.flipFunc = Card.flipUp
     end
-    o.size = 7
+    o.size = 10
     o.fanFactor = 0.75
     return setmetatable(o, Hand)
 end
@@ -152,9 +154,16 @@ function Hand:fan()
     local x = self.x
     for _, c in ipairs(self.cards) do
         local y = self.y
-        if c.selected then
-            -- lift the card by 15%
-            y = y - (_G.SETTINGS.cardHeight * 0.15)
+        if not c.prone then
+            if c.meld > 0 and c.meld < 6 then
+                if c.meld % 2 == 0 then
+                    -- even, lift the card by 15%
+                    y = y - (_G.SETTINGS.cardHeight * 0.15)
+                end
+            elseif c.meld == 6 then
+                -- drop the card by 15%
+                y = y + (_G.SETTINGS.cardHeight * 0.15)
+            end
         end
         c:transitionTo(x, y)
         x = x + (_G.SETTINGS.cardWidth * self.fanFactor)
@@ -163,17 +172,16 @@ end
 
 function Hand:sort()
     -- lua table.sort is not stable, and we want it to be
-    -- sort on decreasing ord then increasing suit
     table.sort(self.cards,
         function(a, b)
-            -- attempt to fix 2-pack swap cosmetics
-            -- (it didn't work)
-            -- if a.ord == b.ord and a.suit == b.suit then return false end
-            if a.ord == b.ord then
+            if a.meld ~= b.meld then
+                return a.meld < b.meld  -- increasing meld
+            elseif a.ord ~= b.ord then
+                return a.ord > b.ord    -- decreasing ord
+            else
                 -- sorts into Unicode code point order Spade, Club, Heart, Diamond
                 return a.suit < b.suit
             end
-            return a.ord > b.ord
         end)
     self:fan()
 end
@@ -186,51 +194,15 @@ function Hand:setSize(n)
     self.fanFactor = 0.75
 end
 
----@return integer
-function Hand:numberSelected()
-    -- local n = 0
-    -- for _, c in ipairs(self.cards) do
-    -- 	if c.selected then n = n + 1 end
-    -- end
-    -- return n
-    if self.sel then
-        return #self.sel.cards
-    end
-    return 0
-end
-
 --- create a copy of this hand's cards, for passing to poker type function
----@param what string 'all'|'selected'|nil
 ---@return Card[]
-function Hand:createCopy(what)
-    what = what or 'all'
-    local arr = {}
-    if what == 'selected' then
-        for _, c in ipairs(self.cards) do
-            if c.selected then
-                table.insert(arr, c)
-            end
-        end
-    else
-        for _, c in ipairs(self.cards) do
-            table.insert(arr, c)
-        end
-    end
-    return arr
-end
-
---[[
----@return Card[]
-function Hand:getSelected()
+function Hand:createCopy()
     local arr = {}
     for _, c in ipairs(self.cards) do
-        if c.selected then
-            table.insert(arr, {ord=c.ord, suit=c.suit})
-        end
+        table.insert(arr, c)
     end
     return arr
 end
-]]
 
 --- override base class Pile:resize() because Hand is wider than a stacked Pile
 ---@param w integer

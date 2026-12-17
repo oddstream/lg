@@ -4,6 +4,7 @@ local Widget = require 'ui_widget'
 local util = require 'util'
 
 ---@class Label : Widget
+---@field justify string
 
 local Label = {}
 Label.__index = Label
@@ -17,6 +18,7 @@ function Label.new(o)
     o.backColor = o.backColor or ''
     o.foreColor = o.foreColor or 'CornflowerBlue'
     o.state = o.state or 'enabled'
+    o.justify = o.justify or 'center'
     return setmetatable(o, Label)
 end
 
@@ -41,7 +43,11 @@ function Label:draw()
     if self.text then
         love.graphics.setFont(_G.UI_FONT)
         util.setColor(self.foreColor)
-        util.printCentered(self.text, self.x, self.y, self.width, self.height)
+        if self.justify == 'left' then
+            util.printLeft(self.text, self.x, self.y, self.width, self.height)
+        else
+            util.printCentered(self.text, self.x, self.y, self.width, self.height)
+        end
         love.graphics.setColor(1, 1, 1, 1)
     end
 
