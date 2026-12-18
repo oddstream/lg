@@ -17,7 +17,7 @@ local util = require 'util'
 ---@field rh number
 ---@field gap number
 ---@field new function
----@field expired function
+---@field flush function
 ---@field resize function
 ---@field update function
 ---@field draw function
@@ -70,6 +70,10 @@ function Flash.new(text)
     love.graphics.setDefaultFilter('nearest', 'nearest', 1)
 
     table.insert(list, 1, setmetatable(o, Flash))
+end
+
+function Flash.flush()
+    list = {}
 end
 
 ---@param w number

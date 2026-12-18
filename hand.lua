@@ -50,7 +50,7 @@ function Hand.new(type)
     else
         o.flipFunc = Card.flipUp
     end
-    o.size = 10
+    o.size = 10 -- same as GR, enough for two five-card hands
     o.fanFactor = 0.75
     return setmetatable(o, Hand)
 end
@@ -156,13 +156,13 @@ function Hand:fan()
         local y = self.y
         if not c.prone then
             if c.meld > 0 and c.meld < 6 then
-                if c.meld % 2 == 0 then
-                    -- even, lift the card by 15%
-                    y = y - (_G.SETTINGS.cardHeight * 0.15)
+                if c.meld % 2 ~= 0 then
+                    -- odd, lift the card by 15%
+                    y = y - (_G.SETTINGS.cardHeight * 0.1)
                 end
             elseif c.meld == 6 then
-                -- drop the card by 15%
-                y = y + (_G.SETTINGS.cardHeight * 0.15)
+                -- drop the card by 10%
+                y = y + (_G.SETTINGS.cardHeight * 0.1)
             end
         end
         c:transitionTo(x, y)

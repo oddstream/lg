@@ -33,7 +33,6 @@ local stateMessages = {
 ---@field state 'setup'|'recall'|'apeKnockOrDraw'|'apeDiscard'|'botKnockOrDraw'|'botDiscard'|'cashout'|'gameover'
 ---@field rounds integer
 ---@field round integer
----@field hand integer
 ---@field botRoundsWon integer
 ---@field apeRoundsWon integer
 ---@field botTotalScore integer
@@ -90,7 +89,7 @@ function Jinn:findMelds(cards)
         c.meld = 6
     end
     local meldScore = 0
-    local sel
+    local info
     local meld = 0
     ---@type string[]
     local strs = {}
@@ -104,23 +103,22 @@ function Jinn:findMelds(cards)
         end
         -- find best poker hand in deadwood cards
         if #arr > 0 then
-            sel = poker.findBestHand(arr)
-            if sel.handType ~= 'High Card' then
+            info = poker.findBestHand(arr)
+            if info.handType ~= 'High Card' then
                 meld = meld + 1
                 -- mark the cards in the best poker hand
-                for _, c in ipairs(sel.cards) do
+                for _, c in ipairs(info.cards) do
                     c.meld = meld
                 end
-                meldScore = meldScore + sel.score
+                meldScore = meldScore + info.score
                 strs[#strs+1] = string.format('%s %d x %d = %d',
-                    sel.handType,
-                    sel.cardScoreSum,
-                    sel.multiplier,
-                    sel.score
-                )
+                    info.handType,
+                    info.cardScoreSum,
+                    info.multiplier,
+                    info.score)
             end
         end
-    until #arr == 0 or sel.handType == 'High Card'
+    until #arr == 0 or info.handType == 'High Card'
     -- sum the deadwood card scores
     local deadwood = 0
     for _, c in ipairs(cards) do
@@ -141,10 +139,10 @@ end
 --- this doesn't belong in Jinn
 function Jinn:botHandChanged()
     self:handChanged(self.baize.botHand)
-    log.info('bot hand score', self.baize.botHand.meldScore, 'deadwood', self.baize.botHand.deadwood)
     for i = 1, 5 do
         self.baize.botHandLabels[i].text = self.baize.botHand.strs[i] or ''
     end
+    self.baize.botHandLabels[6].text = string.format('Total %d', self.baize.botHand.meldScore)
     -- log.info('bot hand score', self.baize.botHand.meldScore, 'deadwood', self.baize.botHand.deadwood)
 end
 
@@ -154,6 +152,7 @@ function Jinn:apeHandChanged()
     for i = 1, 5 do
         self.baize.apeHandLabels[i].text = self.baize.apeHand.strs[i] or ''
     end
+    self.baize.apeHandLabels[6].text = string.format('Total %d', self.baize.apeHand.meldScore)
     -- log.info('ape hand score', self.baize.apeHand.meldScore, 'deadwood', self.baize.apeHand.deadwood)
 end
 
@@ -219,8 +218,8 @@ end
 function Jinn:cashout()
     -- ape has pressed the cashout button
 
-    self.botScoreThisRound = self.baize.botHand.meldScore - self.baize.botHand.deadwood
-    self.apeScoreThisRound = self.baize.apeHand.meldScore - self.baize.apeHand.deadwood
+    self.botScoreThisRound = self.baize.botHand.meldScore
+    self.apeScoreThisRound = self.baize.apeHand.meldScore
 
     if self.botScoreThisRound > self.apeScoreThisRound then
         Flash.new(string.format('Bot Wins Round'))
@@ -258,11 +257,10 @@ end
 
 function Jinn:action()
 
-    self.baize.stateLabel.text = stateMessages[self.state]
+    -- self.baize.stateLabel.text = stateMessages[self.state]
 
     if self.state == 'setup' then
         self.round = self.round + 1
-        self.hand = 1
         self.botScoreThisRound = 0
         self.apeScoreThisRound = 0
 
@@ -275,61 +273,62 @@ function Jinn:action()
         self.baize.botRoundsWonLabel.text = string.format('Bot %d',self.botRoundsWon)
         self.baize.apeRoundsWonLabel.text = string.format('Ape %d',self.apeRoundsWon)
 
-        -- self.baize.botTotalScoreLabel.text = string.format('Bot %d',self.botTotalScore)
-        -- self.baize.apeTotalScoreLabel.text = string.format('Ape %d',self.apeTotalScore)
-
-        if self.hand % 2 == 0 then
-            self:setState 'botKnockOrDraw'
+        if self.round % 2 == 0 then
+            self:setState 'botKnockOrDraw'  -- bot goes first on round 2
         else
-            self:setState 'apeKnockOrDraw'
+            self:setState 'apeKnockOrDraw'  -- ape goes first on round 1
         end
 
         Flash.new(string.format('Starting Round %d', self.round))
+
     elseif self.state == 'recall' then
         self.baize:recall()
         self:setState 'setup'
+
     elseif self.state == 'gameover' then
+        log.info('bot total score', self.botTotalScore, 'average', self.botTotalScore / self.rounds)
+        log.info('ape total score', self.apeTotalScore, 'average', self.apeTotalScore / self.rounds)
         Flash.new('Game Over')
         TransitionToScene(Gameover.new(self.botRoundsWon, self.apeRoundsWon))
-    elseif self.state == 'apeKnockOrDraw' then
-        -- waiting for ape, do nothing
-        if not next(self.baize.stock.cards) then
-            self:knock()
-        end
-    elseif self.state == 'apeDiscard' then
-        -- waiting for ape to discard, do nothing
+
     elseif self.state == 'botKnockOrDraw' then
         -- bot must draw a card from stock or discard, or knock
 
-        if  self.baize.botHand.deadwood < 10 then
+        if self.baize.botHand.deadwood == 0 then
+            -- TODO cheat - could keep playing if ape score > bot score
+            Flash.new('Bot has a gin hand!')
             self:knock()
+        elseif self.baize.botHand.deadwood <= 10 and self.botScoreThisRound > self.apeScoreThisRound then
+                -- cheat
+                self:knock()
         elseif not next(self.baize.stock.cards) then
+            Flash.new('Stock empty')
             self:knock()
         else
             -- move a card from stock or discard to botHand
             -- create a copy of hand, add peeked stock card, test (cheat)
             -- create a copy of hand, add peeked discard card, test
             -- use best source, or highest ord if a tie
-            local stockScore, stockDeadwood, discardScore, discardDeadwood = 0, 0, 0, 0
+            local stockScore, discardScore = 0, 0
 
             local arr = self.baize.botHand:createCopy()
             local sc = self.baize.stock:peek()
             if sc then
                 table.insert(arr, sc)
-                stockScore, stockDeadwood = self:findMelds(arr)
+                stockScore, _, _ = self:findMelds(arr)
             end
 
             arr = self.baize.botHand:createCopy()
             local dc = self.baize.discard:peek()
             if dc then
                 table.insert(arr, dc)
-                discardScore, discardDeadwood = self:findMelds(arr)
+                discardScore, _, _ = self:findMelds(arr)
             end
 
-            if stockScore - stockDeadwood > 0 or discardScore - discardDeadwood > 0 then
-                if stockScore  - stockDeadwood > discardScore  - discardDeadwood then
+            if stockScore > 0 or discardScore > 0 then
+                if stockScore > discardScore then
                     self.baize.botHand:push(self.baize.stock:pop())
-                elseif discardScore  - discardDeadwood > stockScore - stockDeadwood then
+                elseif discardScore > stockScore then
                     self.baize.botHand:push(self.baize.discard:pop())
                 else
                     -- choosing stock or discard makes no difference,
@@ -348,48 +347,26 @@ function Jinn:action()
                 self:knock()
             end
         end
+
     elseif self.state == 'botDiscard' then
 
-        -- discard the lowest (rightmost) card in full hand that isn't in a meld
-        -- and doesn't improve the next ape hand (cheat)
-        -- if there is no deadwood, then the discard candidates are all those
-        -- cards that do raise the ape score/lower the bot score the least
-        local discardCandidates = {}
-        for _, c in ipairs(self.baize.botHand.cards) do
-            if c.meld == 6 then
-                discardCandidates[#discardCandidates+1] = c
-            end
-        end
-        if not next(discardCandidates) then
-            log.warn('no discard candidates')
-            discardCandidates = self.baize.apeHand:createCopy()
-        else
-            log.info('discard candidates', util.cards(discardCandidates))
-        end
-
-        local lowestApeScore = 99999
-        local lowestCard = nil
-        for _, c in ipairs(discardCandidates) do
-            local arr = self.baize.apeHand:createCopy()
-            table.insert(arr, c)
-            local score, dead = self:findMelds(arr)
-            if score - dead < lowestApeScore then
-                lowestApeScore = score - dead
-                lowestCard = c
-            end
-        end
+        -- do not fiddle with the ape hand, as it will change the ape card meld numbers
 
         local discardIndex = 0
-        if lowestCard then
-            for i, c in ipairs(self.baize.botHand.cards) do
-                -- allow for multiple packs
-                if c.ord == lowestCard.ord and c.suit == lowestCard.suit then
-                    discardIndex = i
-                    break
+        local bestScore = 0
+
+        for i = 1, #self.baize.botHand.cards do
+            local arr = {}
+            for j, c in ipairs(self.baize.botHand.cards) do
+                if i  ~= j then
+                    arr[#arr+1] = c
                 end
             end
-        else
-            log.warn('lowestCard is nil')
+            local score, _, _ = self:findMelds(arr)
+            if score >= bestScore then  -- try to discard rightmost (smallest ord)
+                bestScore = score
+                discardIndex = i
+            end
         end
 
         if discardIndex == 0 then
@@ -398,12 +375,26 @@ function Jinn:action()
         end
 
         local c = self.baize.botHand:removeByIndex(discardIndex)
-        log.info('bot discards', util.card(c))
+        log.info('bot discards', util.card(c), 'meld', c.meld)
         self.baize.discard:push(c)
         self:botHandChanged()
         self:setState 'apeKnockOrDraw'
+
+    elseif self.state == 'apeKnockOrDraw' then
+        if self.baize.apeHand.deadwood == 0 then
+            Flash.new('Ape has a gin hand!')
+        end
+        -- waiting for ape, do nothing
+        if not next(self.baize.stock.cards) then
+            Flash.new('Stock empty')
+            self:knock()
+        end
+
+    elseif self.state == 'apeDiscard' then
+        -- waiting for ape to discard, do nothing
+
     elseif self.state == 'cashout' then
-        -- er, do nothing, waiting for ape to digest purdy cards then press cashout button
+        -- er, do nothing, waiting for ape to admire purdy cards then press cashout button
     end
 
     self.baize.stateLabel.text = stateMessages[self.state]

@@ -3,8 +3,10 @@
 
 function love.conf(t)
     t.identity = 'ginpoker' -- name of the save directory
-    t.window.width = 1137	-- same as U11 tablet
-    t.window.height = 639	-- same as U11 tablet
+    -- t.window.width = 1137	-- same as U11 tablet
+    -- t.window.height = 639	-- same as U11 tablet
+    t.window.width = 1800
+    t.window.height = 900
     t.window.title = 'LÕVE Gin Rummy Poker'
     -- t.window.icon = ''		-- doesn't seem to work on Linux, GNOME 48
 

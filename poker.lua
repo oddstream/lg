@@ -128,12 +128,10 @@ end
 ---@return PokerInfo
 local function classifyHand(hand)
     local rankCounts = {}
-    local cardScoreSum = 0
 
     for i = 1, #hand do
         local v = hand[i].ord
         rankCounts[v] = (rankCounts[v] or 0) + 1
-        cardScoreSum = cardScoreSum + hand[i].score
     end
 
     local fourCount, threeCount, pairCount = 0, 0, 0
@@ -173,9 +171,13 @@ local function classifyHand(hand)
         handType = 'High Card'
     end
 
+    local scoredCards = filterScoredCards(hand, handType)
+    local cardScoreSum = 0
+    for _, c in ipairs(scoredCards) do
+        cardScoreSum = cardScoreSum + c.score
+    end
     local multiplier = P.handInfo[handType].score
     local score = cardScoreSum * multiplier
-    local scoredCards = filterScoredCards(hand, handType)
 
     return {
         handType = handType,

@@ -13,7 +13,7 @@ require 'cardfactory'
 
 local scenes = require 'scenes'
 local splash = require 'splash'
-
+local Flash = require 'ui_flash'
 local util = require 'util'
 
 -- for k, v in pairs(package.loaded) do
@@ -72,11 +72,13 @@ local scenesObject
 function TransitionToScene(scene)
     assert(scene and type(scene) == "table" and type(scene.name) == "string", "Invalid scene object")
     scenesObject:push(scene)
+    Flash:flush()
 end
 
 function PopScene()
     scenesObject:pop()
     scenesObject:resize(love.graphics.getWidth(), love.graphics.getHeight())
+    Flash:flush()
 end
 
 ---@return love.ImageData

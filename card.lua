@@ -227,13 +227,13 @@ function Card:transitionTo(x, y)
     self.dst = {x = x, y = y}
 
     -- especially when selecting a card, we need the animation to be snappy
-    if util.distance(self.x, self.y, x, y) < _G.SETTINGS.cardHeight / 2 then
-        self.aniTime = 0.1
-        self.aniFunc = util.lerp
-    else
+    -- if util.distance(self.x, self.y, x, y) < _G.SETTINGS.cardHeight / 2 then
+    --     self.aniTime = 0.1
+    --     self.aniFunc = util.lerp
+    -- else
         self.aniTime = _G.SETTINGS.aniSpeed
         self.aniFunc = util.smoothstep
-    end
+    -- end
     self.lerpStartTime = love.timer.getTime()
 end
 
@@ -342,7 +342,13 @@ function Card:draw()
 
     -- very important!: reset color before drawing to canvas to have colors properly displayed
     -- see discussion here: https://love2d.org/forums/viewtopic.php?f=4&p=211418#p211418
-    love.graphics.setColor(1,1,1,1)
+    if self.meld == 6 then
+        love.graphics.setColor(0.9,1,0.9,1) -- TODO DarkGreen 0,100,0
+        -- 0/255, 100/255, 0/255 = 0, 0.39, 0
+        -- 1-0, 1-0.39, 1-0 = 1, 0.61, 1
+    else
+        love.graphics.setColor(1,1,1,1)
+    end
 
     local img
     if self.flipDirection < 0.0 then
@@ -380,13 +386,12 @@ function Card:draw()
         love.graphics.draw(img, x, y)
     end
 
-    -- if self.meld > 0 and self.meld < 6 then
-    if not self.prone then
-        love.graphics.setFont(_G.UI_FONT)
-        love.graphics.setColor(0,0,0,0.5)
-        love.graphics.print(tostring(self.meld), x, y)
-        love.graphics.setColor(1,1,1,1)
-    end
+    -- if not self.prone then
+    --     love.graphics.setFont(_G.UI_FONT)
+    --     love.graphics.setColor(0,0,0,0.5)
+    --     love.graphics.print(tostring(self.meld), x, y)
+    --     love.graphics.setColor(1,1,1,1)
+    -- end
 end
 
 return Card

@@ -128,7 +128,14 @@ function Baize.new(rounds)
         statemap = {
             ['setup']           = 'disabled',
             ['gameover']        = 'hidden',
-            ['apeKnockOrDraw']  = 'enabled',
+            -- ['apeKnockOrDraw']  = 'enabled',
+            ['apeKnockOrDraw']  = function()
+                if o.apeHand.deadwood <= 10 then
+                    return 'enabled'
+                else
+                    return 'disabled'
+                end
+            end,
             ['apeDiscard']      = 'disabled',
             ['botKnockOrDraw']  = 'disabled',
             ['botDiscard']      = 'disabled',
@@ -177,7 +184,7 @@ function Baize.new(rounds)
 
     o.botHandLabels = {}
     o.apeHandLabels = {}
-    for _ = 1, 5 do
+    for _ = 1, 6 do
         table.insert(o.botHandLabels,
             Label.new({
                 justify = 'left',
@@ -203,16 +210,6 @@ function Baize.new(rounds)
                 state = 'enabled'
             }))
     end
-    -- o.botTotalScoreLabel = Label.new({
-    --     backColor = 'Black',
-    --     foreColor = 'Ivory',
-    --     state = 'enabled',
-    -- })
-    -- o.apeTotalScoreLabel = Label.new({
-    --     backColor = 'Black',
-    --     foreColor = 'Ivory',
-    --     state = 'enabled',
-    -- })
 
     o.stateLabel = Label.new({
         -- backColor = 'DarkGreen',
@@ -231,18 +228,16 @@ function Baize.new(rounds)
     })
     o.allLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
-        -- o.botTotalScoreLabel, o.apeTotalScoreLabel,
         o.stateLabel
     }
-    for i = 1, 5 do
-        table.insert(o.allLabels, o.botHandLabels[i])
+    for _, l in ipairs(o.botHandLabels) do
+        table.insert(o.allLabels, l)
     end
-    for i = 1, 5 do
-        table.insert(o.allLabels, o.apeHandLabels[i])
+    for _, l in ipairs(o.apeHandLabels) do
+        table.insert(o.allLabels, l)
     end
     o.rightLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
-        -- o.botTotalScoreLabel, o.apeTotalScoreLabel,
     }
 
     o.widgets = {}
@@ -621,13 +616,13 @@ function Baize:resize(w, h)
     end
 
     y = r.y
-    for i = 1, 5 do
+    for i = 1, #self.botHandLabels do
         self.botHandLabels[i]:setPosition(r.x, y)
         y = y + self.botHandLabels[i].height
     end
 
-    y = r.height - (self.apeHandLabels[1].height * 5)
-    for i = 1, 5 do
+    y = r.height - (self.apeHandLabels[1].height * #self.apeHandLabels)
+    for i = 1, #self.apeHandLabels do
         self.apeHandLabels[i]:setPosition(r.x, y)
         y = y + self.apeHandLabels[i].height
     end
