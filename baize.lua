@@ -250,7 +250,7 @@ function Baize.new(rounds)
 
     setmetatable(o, Baize)
 
-    o.elapsed = 1.0	-- count down jinn action; start high to get going immediately
+    o.elapsed = 5.0	-- count down jinn action; start high to get going immediately
     o.jinn = jinn.new(o, rounds)
 
     -- resize (==layout) called during jinn action() 'setup' -> Baize.deal()

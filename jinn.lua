@@ -294,13 +294,13 @@ function Jinn:action()
     elseif self.state == 'botKnockOrDraw' then
         -- bot must draw a card from stock or discard, or knock
 
-        if self.baize.botHand.deadwood == 0 then
-            -- TODO cheat - could keep playing if ape score > bot score
+        if self.baize.botHand.deadwood == 0 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
+            -- cheat - keep playing if ape score > bot score
             Flash.new('Bot has a gin hand!')
             self:knock()
-        elseif self.baize.botHand.deadwood <= 10 and self.botScoreThisRound > self.apeScoreThisRound then
-                -- cheat
-                self:knock()
+        elseif self.baize.botHand.deadwood <= 10 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
+            -- cheat
+            self:knock()
         elseif not next(self.baize.stock.cards) then
             Flash.new('Stock empty')
             self:knock()
