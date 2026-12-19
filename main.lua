@@ -16,6 +16,11 @@ local splash = require 'splash'
 local Flash = require 'ui_flash'
 local util = require 'util'
 
+---@type string
+_G.LGRP_VERSION = '0'
+---@type string
+_G.LGRP_VERSION_DATE = '2026-12-19'
+
 -- for k, v in pairs(package.loaded) do
 -- 	print(k, v)
 -- end
@@ -49,8 +54,6 @@ _G.SUIT2STRING = {
 -- a scoring value 2 .. 10 .. 11 (external)
 -- a suit string
 
--- TODO use ordinal for the string and rank for the number to distinguish them
-
 ---@type string
 _G.ORD_FONT_NAME = 'assets/fonts/Acme-Regular.ttf'
 
@@ -62,6 +65,34 @@ _G.UI_FONT_NAME = 'assets/fonts/Acme-Regular.ttf'
 
 ---@type love.Font | nil
 _G.UI_FONT = nil
+
+---@type table
+_G.LGRP_SOUNDS = {
+    deal = love.audio.newSource('assets/sounds/cardFan1.wav', 'static'),
+    load = love.audio.newSource('assets/sounds/cardFan2.wav', 'static'),
+    move1 = love.audio.newSource('assets/sounds/cardPlace3.wav', 'static'),
+    move2 = love.audio.newSource('assets/sounds/cardPlace4.wav', 'static'),
+    move3 = love.audio.newSource('assets/sounds/cardPlace1.wav', 'static'),
+    move4 = love.audio.newSource('assets/sounds/cardPlace2.wav', 'static'),
+    undo = love.audio.newSource('assets/sounds/cardOpenPackage2.wav', 'static'),
+    menushow = love.audio.newSource('assets/sounds/cardSlide1.wav', 'static'),
+    menuhide = love.audio.newSource('assets/sounds/cardSlide2.wav', 'static'),
+    uitap =  love.audio.newSource('assets/sounds/cardSlide8.wav', 'static'),
+    complete = love.audio.newSource('assets/sounds/complete.wav', 'static'),
+    blip = love.audio.newSource('assets/sounds/249895__alienxxx__blip2.wav', 'static'),
+    fail = love.audio.newSource('assets/sounds/237422__plasterbrain__hover-1.ogg', 'static'),
+}
+
+if not _G.table.contains then
+    function _G.table.contains(tab, val)
+        for index, value in ipairs(tab) do
+            if value == val then
+                return true, index
+            end
+        end
+        return false, 0
+    end
+end
 
 -- instance of a Scenes object, holding stack of Scene objects, with the current scene at index 1
 -- local to this file, but accessible to all scene files via the TransitionToScene() and

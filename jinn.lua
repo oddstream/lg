@@ -138,6 +138,7 @@ end
 
 --- this doesn't belong in Jinn
 function Jinn:botHandChanged()
+    util.play('move' .. tostring(math.random(1,4)))
     self:handChanged(self.baize.botHand)
     for i = 1, 5 do
         self.baize.botHandLabels[i].text = self.baize.botHand.strs[i] or ''
@@ -148,6 +149,7 @@ end
 
 --- this doesn't belong in Jinn
 function Jinn:apeHandChanged()
+    util.play('move' .. tostring(math.random(1,4)))
     self:handChanged(self.baize.apeHand)
     for i = 1, 5 do
         self.baize.apeHandLabels[i].text = self.baize.apeHand.strs[i] or ''
@@ -286,6 +288,7 @@ function Jinn:action()
         self:setState 'setup'
 
     elseif self.state == 'gameover' then
+        util.play('complete')
         log.info('bot total score', self.botTotalScore, 'average', self.botTotalScore / self.rounds)
         log.info('ape total score', self.apeTotalScore, 'average', self.apeTotalScore / self.rounds)
         Flash.new('Game Over')
@@ -375,7 +378,7 @@ function Jinn:action()
         end
 
         local c = self.baize.botHand:removeByIndex(discardIndex)
-        log.info('bot discards', util.card(c), 'meld', c.meld)
+        -- log.info('bot discards', util.card(c), 'meld', c.meld)
         self.baize.discard:push(c)
         self:botHandChanged()
         self:setState 'apeKnockOrDraw'

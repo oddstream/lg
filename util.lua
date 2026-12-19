@@ -1,5 +1,6 @@
 -- util.lua
 
+local log = require 'log'
 require 'gradient'
 
 local Util = {}
@@ -204,6 +205,18 @@ function Util.cards(cards)
         str = str .. Util.card(c) .. ' '
     end
     return str
+end
+
+---@param name string
+function Util.play(name)
+    if _G.SETTINGS.muteSounds then
+        return
+    end
+    if _G.LGRP_SOUNDS[name] then
+        love.audio.play(_G.LGRP_SOUNDS[name])
+    else
+        log.error('no sound for', name)
+    end
 end
 
 return Util

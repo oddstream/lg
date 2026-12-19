@@ -11,6 +11,7 @@ _G.SETTINGS = {
     cardRoundness = 200 / 10,
     cardRadius = 200 / DefaultRatio / 10,    -- cardWidth / 10
 
+    -- aniSpeed needs to be less than baize.update.elapsed (1.0)
     aniSpeed = 0.75,
 
     cardColors = {

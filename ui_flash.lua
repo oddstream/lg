@@ -37,7 +37,7 @@ function Flash.new(text)
     -- if we are already displaying this message, reset duration and quit
     for _, t in ipairs(list) do
         if t.text == text then
-            -- t.duration = _G.SETTINGS.aniSpeed * 6
+            t.duration = 3 + #list
             table.sort(list, function(a, b) return a.duration < b.duration end)
             return
         end
@@ -45,7 +45,7 @@ function Flash.new(text)
 
     local o = {
         text = text,
-        duration = _G.SETTINGS.aniSpeed * 3 + #list,
+        duration = 3 + #list,
         elapsed = 0,
     }
     if font == nil then

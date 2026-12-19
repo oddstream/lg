@@ -38,7 +38,7 @@ function Stock:fill(packs)
             for _, suit in ipairs(_G.ALLSUITS) do
                 local c = Card.new({
                     pack = pack,
-                    ord = ord,  -- TODO rank
+                    ord = ord,
                     ordinal = Card.ord2ordinal(ord),
                     score = Card.ord2score(ord),
                     suit = suit,

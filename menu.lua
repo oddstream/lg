@@ -96,6 +96,7 @@ end
 function Menu:mouseReleased(x, y, button, istouch, presses)
     if self.pressedButton then
         if self.pressedButton == self:findWidgetAt(x,y) then
+            util.play('blip')
             self.pressedButton.fn()
         end
         self.pressedButton.state = 'enabled'

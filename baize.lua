@@ -250,7 +250,7 @@ function Baize.new(rounds)
 
     setmetatable(o, Baize)
 
-    o.elapsed = 5.0	-- count down jinn action; start high to get going immediately
+    o.elapsed = 5.0	-- count down jinn action; start higher than 1.0 to get going immediately
     o.jinn = jinn.new(o, rounds)
 
     -- resize (==layout) called during jinn action() 'setup' -> Baize.deal()
@@ -279,6 +279,8 @@ end
 
 function Baize:deal()
     -- log.info(#self.stock.cards, 'cards in stock before deal')
+
+    util.play('deal')
 
     self.stock:shuffle()
 
@@ -526,6 +528,7 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
         local widget = self.stroke.object
         if widget:isPointOver(x, y) then
             if type(widget.fn) == 'function' then
+                util.play('blip')
                 widget.fn()
             end
         end
