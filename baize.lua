@@ -486,8 +486,8 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
             elseif c.owner == self.discard then
                 if self.jinn:isAllowed(c, self.discard, self.apeHand) then
                     c:stopDrag()
-                    self.discard:pop()
-                    self.apeHand:push(c)
+                    self.discard:pop()      assert(c.meld==0)
+                    self.apeHand:push(c)    assert(c.meld==0)
                     self.jinn:notifyCardMove(c, self.discard, self.apeHand)
                 else
                     c:cancelDrag()

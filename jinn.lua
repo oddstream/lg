@@ -308,6 +308,7 @@ function Jinn:action()
                 table.insert(arr, sc)
                 stockScore, _, _ = self:findMelds(arr)
             end
+            for _, c in ipairs(arr) do c.meld = 0 end   -- stops green cards in discard/stock
 
             arr = self.baize.botHand:createCopy()
             local dc = self.baize.discard:peek()
@@ -315,6 +316,7 @@ function Jinn:action()
                 table.insert(arr, dc)
                 discardScore, _, _ = self:findMelds(arr)
             end
+            for _, c in ipairs(arr) do c.meld = 0 end   -- stops green cards in discard/stock
 
             if stockScore > 0 or discardScore > 0 then
                 if stockScore > discardScore then

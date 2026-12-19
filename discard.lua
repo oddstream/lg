@@ -30,6 +30,7 @@ function Discard:push(c)
     -- log.info('push ', c, ' to ', self)
     c:flipUp()	-- discard cards are always face up
     Pile.push(self, c)
+    assert(c.meld==0)
 end
 
 ---@param r Rect

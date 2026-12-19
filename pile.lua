@@ -109,12 +109,12 @@ end
 ---@param i integer
 ---@return Card|nil
 function Pile:removeByIndex(i)
-    local card = table.remove(self.cards, i)
-    if card then
-        card.owner = nil
-        card.meld = 0
+    local c = table.remove(self.cards, i)
+    if c then
+        c.owner = nil
+        c.meld = 0
     end
-    return card
+    return c
 end
 
 ---@param c Card, still in it's owning pile
