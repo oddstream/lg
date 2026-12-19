@@ -19,7 +19,7 @@ function Menu.new()
     o.backgroundCanvas = nil
 
     o.buttons = {}
-    for i = 3, 11, 2 do
+    for _, i in ipairs({3,5,7,11,15,21}) do
         table.insert(o.buttons,
             Button.new({
             state = 'enabled',

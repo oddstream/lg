@@ -81,6 +81,7 @@ function Pile:pop()
     local c = table.remove(self.cards)
     if c then
         c.owner = nil
+        c.meld = 0
     end
     return c
 end
@@ -91,6 +92,7 @@ function Pile:push(c)
     assert(Card.isCard(c))
     table.insert(self.cards, c)
     c.owner = self
+    c.meld = 0
     c:transitionTo(self.x, self.y)
 end
 
@@ -100,14 +102,18 @@ function Pile:pushFront(c)
     assert(Card.isCard(c))
     table.insert(self.cards, 1, c)
     c.owner = self
+    c.meld = 0
     c:transitionTo(self.x, self.y)
 end
 
 ---@param i integer
----@return Card
+---@return Card|nil
 function Pile:removeByIndex(i)
     local card = table.remove(self.cards, i)
-    if card then card.owner = nil end
+    if card then
+        card.owner = nil
+        card.meld = 0
+    end
     return card
 end
 

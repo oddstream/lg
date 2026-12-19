@@ -40,7 +40,6 @@ local jinn = require 'jinn'
 ---@field roundLabel Label
 ---@field botRoundsWonLabel Label
 ---@field apeRoundsWonLabel Label
----@field stateLabel Label
 ---@field stock Stock
 ---@field discard Discard
 ---@field botHand Hand
@@ -211,24 +210,8 @@ function Baize.new(rounds)
             }))
     end
 
-    o.stateLabel = Label.new({
-        -- backColor = 'DarkGreen',
-        foreColor = 'Ivory',
-        state = 'enabled',
-        -- statemap = {
-        --     ['setup']           = 'hidden',
-        --     ['recall']          = 'hidden',
-        --     ['gameover']        = 'hidden',
-        --     ['apeKnockOrDraw']   = 'enabled',
-        --     ['apeDiscard']      = 'enabled',
-        --     ['botKnockOrDraw']   = 'hidden',
-        --     ['botDiscard']      = 'hidden',
-        --     ['cashout']         = 'hidden',
-        -- },
-    })
     o.allLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
-        o.stateLabel
     }
     for _, l in ipairs(o.botHandLabels) do
         table.insert(o.allLabels, l)
@@ -630,10 +613,6 @@ function Baize:resize(w, h)
         y = y + self.apeHandLabels[i].height
     end
 
-    y = (self.stock.y + _G.SETTINGS.cardHeight) + (_G.SETTINGS.cardHeight/2)
-    self.stateLabel:setPosition(
-        r.width/2 - self.stateLabel.width/2,
-        y - self.stateLabel.height/2)
 end
 
 ---@param dt_seconds number

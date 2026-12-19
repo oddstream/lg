@@ -2,7 +2,7 @@
 
 ## What is this
 
-An experimental combination of gin rummy and poker, with the mechanics of gin rummy, but scored by forming poker hands, not melds. It uses a poker card deck, where aces are high, rather than gin rummy, where aces are low. 
+An experimental combination of [gin rummy](https://en.wikipedia.org/wiki/Gin_rummy) and [poker](https://en.wikipedia.org/wiki/Poker), with the mechanics of gin rummy, but scored by forming poker hands, not melds.
 
 ## How to play
 
@@ -13,6 +13,8 @@ Each game is divided into a number of rounds played with a regular pack of 52 ca
 Play consists of first choosing a stock or discard card to add to your hand, after which your hand is auto-sorted into the best poker hands. Then you discard a card from your hand. Then, the other player takes a turn. Players take turns to play first.
 
 ## Scoring
+
+The game uses a poker card deck, where aces are high, rather than gin rummy, where aces are low. 
 
 In gin rummy the melds that are formed from your cards are not scored; instead, scoring is based on the deadwood cards the player has left after the melds are formed. By contrast, this game scores the poker hands that are formed in your cards, and only uses the deadwood cards as a signal for stopping each round.
 
@@ -36,7 +38,24 @@ The multipliers are taken from the American point system for the game of [Poker 
 
 This system generates scores much larger than those in gin rummy, diminishing the scores of deadwood cards, which is partly why this game currently disregards them.
 
+## How to run
+
+On Linux, Windows and Mac, [download the latest version of LÖVE from the LÖVE website, and install it.](http://love2d.org/#download). Follow the [getting started](instructions).
+
+Then, download the `lgrp.love` file from this repo, save it to a suitable folder and run `love lgrp.love` from your shell.
+
+On Android, sideload the LOVE runtime from [here](https://l-ve-for-android.en.uptodown.com/android). Then, download the `lgrp.love` file from this repo, save it to a suitable folder and tap it from your launcher.
+
+## Deliberate minimalism
+
+A lot a features have been tried and discarded, in order to keep the game (and player) focused. Weniger aber besser, as [Dieter Rams](https://en.wikipedia.org/wiki/Dieter_Rams) taught us. Design is all about saying "no", as Steve Jobs preached. Just because a feature *can* be implemented, does not mean it *should* be.
+
+## Acknowledgements
+
+Sounds by [kenney.nl](https://www.kenney.nl/assets) and Victor Vashenko.
+
 
 ## This is a work-in progress
 
 I'm just trying to make a vaguely amusing core game. When that's done, there is a lot of scope for going full-Balatro, with an inter-round shop selling jokers, vouchers, wildcards, &c.
+

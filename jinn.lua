@@ -15,17 +15,6 @@ local Fly = require 'ui_fly'
 local Gameover = require 'gameover'
 local util = require 'util'
 
-local stateMessages = {
-    ['setup'] = 'Setup',
-    ['recall'] = 'Recall cards to stock',
-    ['apeKnockOrDraw'] = 'Draw a card or Knock',
-    ['apeDiscard'] = 'Discard a card',
-    ['botKnockOrDraw'] = 'Bot is thinking',
-    ['botDiscard'] = 'Bot is thinking',
-    ['cashout'] = 'Cashout',
-    ['gameover'] = 'Game Over',
-}
-
 ---@class (exact) Jinn
 ---@field __index Jinn
 ---@field __tostring function
@@ -224,7 +213,7 @@ function Jinn:cashout()
     self.apeScoreThisRound = self.baize.apeHand.meldScore
 
     if self.botScoreThisRound > self.apeScoreThisRound then
-        Flash.new(string.format('Bot Wins Round'))
+        Flash.new(string.format('Bot wins round'))
         self.botRoundsWon = self.botRoundsWon + 1
         Fly.new(self.baize.botHand,
             self.baize.botRoundsWonLabel,
@@ -234,7 +223,7 @@ function Jinn:cashout()
             end
         )
     elseif self.apeScoreThisRound > self.botScoreThisRound then
-        Flash.new(string.format('Ape Wins Round'))
+        Flash.new(string.format('Ape wins round'))
         self.apeRoundsWon = self.apeRoundsWon + 1
         Fly.new(self.baize.apeHand,
             self.baize.apeRoundsWonLabel,
@@ -244,7 +233,7 @@ function Jinn:cashout()
             end
         )
     else
-        Flash.new('Round Drawn')
+        Flash.new('Round drawn')
     end
 
     self.botTotalScore = self.botTotalScore + self.botScoreThisRound
@@ -258,8 +247,6 @@ function Jinn:cashout()
 end
 
 function Jinn:action()
-
-    -- self.baize.stateLabel.text = stateMessages[self.state]
 
     if self.state == 'setup' then
         self.round = self.round + 1
@@ -281,7 +268,7 @@ function Jinn:action()
             self:setState 'apeKnockOrDraw'  -- ape goes first on round 1
         end
 
-        Flash.new(string.format('Starting Round %d', self.round))
+        Flash.new(string.format('Starting round %d', self.round))
 
     elseif self.state == 'recall' then
         self.baize:recall()
@@ -291,7 +278,7 @@ function Jinn:action()
         util.play('complete')
         log.info('bot total score', self.botTotalScore, 'average', self.botTotalScore / self.rounds)
         log.info('ape total score', self.apeTotalScore, 'average', self.apeTotalScore / self.rounds)
-        Flash.new('Game Over')
+        Flash.new('Game over')
         TransitionToScene(Gameover.new(self.botRoundsWon, self.apeRoundsWon))
 
     elseif self.state == 'botKnockOrDraw' then
@@ -303,6 +290,7 @@ function Jinn:action()
             self:knock()
         elseif self.baize.botHand.deadwood <= 10 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
             -- cheat
+            Flash.new('Bot knocks!')
             self:knock()
         elseif not next(self.baize.stock.cards) then
             Flash.new('Stock empty')
@@ -399,8 +387,6 @@ function Jinn:action()
     elseif self.state == 'cashout' then
         -- er, do nothing, waiting for ape to admire purdy cards then press cashout button
     end
-
-    self.baize.stateLabel.text = stateMessages[self.state]
 
 end
 

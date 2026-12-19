@@ -386,12 +386,12 @@ function Card:draw()
         love.graphics.draw(img, x, y)
     end
 
-    -- if not self.prone then
-    --     love.graphics.setFont(_G.UI_FONT)
-    --     love.graphics.setColor(0,0,0,0.5)
-    --     love.graphics.print(tostring(self.meld), x, y)
-    --     love.graphics.setColor(1,1,1,1)
-    -- end
+    if not self.prone then
+        love.graphics.setFont(_G.UI_FONT)
+        love.graphics.setColor(0,0,0,0.5)
+        love.graphics.print(tostring(self.meld), x, y)
+        love.graphics.setColor(1,1,1,1)
+    end
 end
 
 return Card

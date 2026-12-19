@@ -92,6 +92,7 @@ function Hand:cardDragged(c)
     end
     table.insert(self.cards, i, c)
     c.owner = self
+    c.meld = 0
     self:fan()
 end
 
@@ -101,6 +102,8 @@ function Hand:removeCard(c)
     local idx = self:indexOf(c)
     assert(idx)
     table.remove(self.cards, idx)
+    c.owner = nil
+    c.meld = 0
 end
 
 ---@param c Card
@@ -115,6 +118,7 @@ function Hand:insertCard(c)
     c:flipUp()
     table.insert(self.cards, i, c)
     c.owner = self
+    c.meld = 0
 end
 
 ---@return number
