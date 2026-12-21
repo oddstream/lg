@@ -12,6 +12,8 @@ Each game is divided into a number of rounds played with a regular pack of 52 ca
 
 Play consists of first choosing a stock or discard card to add to your hand, after which your hand is auto-sorted into the best poker hands. Then you discard a card from your hand. Then, the other player takes a turn. Players take turns to play first.
 
+Is it a game of skill? Yes, you can play badly/randomly and the bot will beat you, by a lot.
+
 ## Scoring
 
 The game uses a poker card deck, where aces are high, rather than gin rummy, where aces are low. 
@@ -36,7 +38,9 @@ A single 'High Card' is not scored, because the deadwood is made of single cards
 
 The multipliers are taken from the American point system for the game of [Poker Squares](https://en.wikipedia.org/wiki/Poker_squares).
 
-This system generates scores much larger than those in gin rummy, diminishing the scores of deadwood cards, which is partly why this game currently disregards them.
+This system generates scores much larger than those in gin rummy, diminishing the effect scores of deadwood cards, which is partly why this game currently disregards them. I don't see that tactical play would be affected by subtracting deadwood from the  hand scores.
+
+In general, don't knock if your hand's score is below 1000, and knock if it's above 2000. Watch the way the bot draws and discards cards to get a feel for it's hand.
 
 ## How to run
 

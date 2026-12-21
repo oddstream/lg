@@ -118,33 +118,33 @@ function Jinn:findMelds(cards)
     return meldScore, deadwood, strs
 end
 
---- this doesn't belong in Jinn
+--- this doesn't belong in Jinn, or Baize
 function Jinn:handChanged(hand)
     hand.meldScore, hand.deadwood, hand.strs = self:findMelds(hand.cards)
     hand:sort()
     hand:fan()
 end
 
---- this doesn't belong in Jinn
+--- this doesn't belong in Jinn, or Baize
 function Jinn:botHandChanged()
     util.play('move' .. tostring(math.random(1,4)))
     self:handChanged(self.baize.botHand)
     for i = 1, 5 do
         self.baize.botHandLabels[i].text = self.baize.botHand.strs[i] or ''
     end
-    self.baize.botHandLabels[6].text = string.format('Total %d', self.baize.botHand.meldScore)
+    self.baize.botHandTotalLabel.text = string.format('Total %d', self.baize.botHand.meldScore)
     -- log.info('bot hand score', self.baize.botHand.meldScore, 'deadwood', self.baize.botHand.deadwood)
 end
 
---- this doesn't belong in Jinn
+--- this doesn't belong in Jinn, or Baize
 function Jinn:apeHandChanged()
     util.play('move' .. tostring(math.random(1,4)))
     self:handChanged(self.baize.apeHand)
     for i = 1, 5 do
         self.baize.apeHandLabels[i].text = self.baize.apeHand.strs[i] or ''
     end
-    self.baize.apeHandLabels[6].text = string.format('Total %d', self.baize.apeHand.meldScore)
-    -- log.info('ape hand score', self.baize.apeHand.meldScore, 'deadwood', self.baize.apeHand.deadwood)
+    self.baize.apeHandTotalLabel.text = string.format('Total %d', self.baize.apeHand.meldScore)
+    -- log.info('ape hand meld score', self.baize.apeHand.meldScore, 'deadwood', self.baize.apeHand.deadwood)
 end
 
 ---@param card Card
@@ -287,6 +287,7 @@ function Jinn:action()
         if self.baize.botHand.deadwood == 0 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
             -- cheat - keep playing if ape score > bot score
             Flash.new('Bot has a gin hand!')
+            Flash.new('Bot knocks!')
             self:knock()
         elseif self.baize.botHand.deadwood <= 10 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
             -- cheat
@@ -361,6 +362,7 @@ function Jinn:action()
                 discardIndex = i
             end
         end
+        for _, c in ipairs(self.baize.botHand.cards) do c.meld = 0 end   -- stops green cards in discard/stock
 
         if discardIndex == 0 then
             log.warn('discardIndex is 0')

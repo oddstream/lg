@@ -49,7 +49,7 @@ function Flash.new(text)
         elapsed = 0,
     }
     if font == nil then
-        font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 2)
+        font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 1.5)
     end
     o.mw = font:getWidth(text)
     o.mh = font:getHeight()

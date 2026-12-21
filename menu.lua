@@ -19,7 +19,7 @@ function Menu.new()
     o.backgroundCanvas = nil
 
     o.buttons = {}
-    for _, i in ipairs({3,5,7,11,15,21}) do
+    for _, i in ipairs({3,5,7,11,21}) do
         table.insert(o.buttons,
             Button.new({
             state = 'enabled',
@@ -96,7 +96,7 @@ end
 function Menu:mouseReleased(x, y, button, istouch, presses)
     if self.pressedButton then
         if self.pressedButton == self:findWidgetAt(x,y) then
-            util.play('blip')
+            util.play('click')
             self.pressedButton.fn()
         end
         self.pressedButton.state = 'enabled'
@@ -134,15 +134,15 @@ function Menu:draw()
         b:draw()
     end
 
-    -- do
-    --     local w, h = love.graphics.getDimensions()
-    --     local sx, sy, sw, sh = love.window.getSafeArea( )
-    --     local scale = love.window.getDPIScale( )
-    --     love.graphics.print(string.format('dimensions %d %d', w, h), 100, 100)
-    --     love.graphics.rectangle('line', sx, sy, sw, sh)
-    --     love.graphics.print(string.format('safe area %d %d %d %d', sx, sy, sw, sh), 100, 200)
-    --     love.graphics.print(string.format('scale %d', scale), 100, 300)
-    -- end
+    do
+        local w, h = love.graphics.getDimensions()
+        local sx, sy, sw, sh = love.window.getSafeArea()
+        love.graphics.rectangle('line', sx, sy, sw, sh)
+        love.graphics.print(string.format('getMode %d %d', ww, wh), 100, 100)
+        love.graphics.print(string.format('getDimensions %d %d', w, h), 100, 200)
+        love.graphics.print(string.format('getSafeArea %d %d %d %d', sx, sy, sw, sh), 100, 300)
+        love.graphics.print(string.format('getDPIScale %d', love.window.getDPIScale()), 100, 400)
+    end
 
 end
 

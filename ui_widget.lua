@@ -10,11 +10,14 @@ local util = require 'util'
 ---@field x number
 ---@field y number
 ---@field width number
+---@field widthScale number
 ---@field height number
+---@field heightScale number
 ---@field text string
 ---@field foreColor string
 ---@field backColor string
 ---@field statemap table
+---@field align string 'left'|'center'|'right'
 ---@field getPosition function
 ---@field setPosition function
 ---@field getRect function

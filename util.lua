@@ -105,7 +105,7 @@ function Util.createGradientCanvas(color)
     local canvas = love.graphics.newCanvas(ww, wh)
     love.graphics.setCanvas({canvas, stencil=true})	-- direct drawing operations to the canvas
 
-    local amount = 0.666    -- increase this to increase effect
+    local amount = 0.5    -- increase this to increase effect
     local r, g, b, a = love.math.colorFromBytes(unpack(color))
     local amt = 1.0 + amount
     local frontColor = {r * amt, g * amt, b * amt, a}

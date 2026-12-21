@@ -52,6 +52,8 @@ function Hand.new(type)
     end
     o.size = 10 -- same as GR, enough for two five-card hands
     o.fanFactor = 0.75
+    o.meldScore = 0
+    o.deadwood = 0
     return setmetatable(o, Hand)
 end
 
@@ -217,9 +219,9 @@ function Hand:resize(w, h)
 end
 
 function Hand:draw()
-    util.setColor('DarkGreen')
-    local x, y, w, h = self:getRect()
-    love.graphics.rectangle('fill', x, y, w, h, _G.SETTINGS.cardRadius, _G.SETTINGS.cardRadius)
+    -- util.setColor('DarkGreen')
+    -- local x, y, w, h = self:getRect()
+    -- love.graphics.rectangle('fill', x, y, w, h, _G.SETTINGS.cardRadius, _G.SETTINGS.cardRadius)
 end
 
 return Hand

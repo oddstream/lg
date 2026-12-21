@@ -81,6 +81,7 @@ _G.LGRP_SOUNDS = {
     complete = love.audio.newSource('assets/sounds/complete.wav', 'static'),
     blip = love.audio.newSource('assets/sounds/249895__alienxxx__blip2.wav', 'static'),
     fail = love.audio.newSource('assets/sounds/237422__plasterbrain__hover-1.ogg', 'static'),
+    click = love.audio.newSource('assets/sounds/mouse_button_click.mp3', 'static'),
 }
 
 if not _G.table.contains then

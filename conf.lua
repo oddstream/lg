@@ -3,17 +3,18 @@
 
 function love.conf(t)
     t.identity = 'ginpoker' -- name of the save directory
-    -- t.window.width = 1137	-- same as U11 tablet
-    -- t.window.height = 639	-- same as U11 tablet
-    t.window.width = 1800
-    t.window.height = 900
+    t.window.width = 1280    -- same as U11 tablet
+    t.window.height = 704	-- same as U11 tablet
     t.window.title = 'LÕVE Gin Rummy Poker'
     -- t.window.icon = ''		-- doesn't seem to work on Linux, GNOME 48
 
     -- The highdpi window flag must be enabled to use the full pixel density of a Retina screen on Mac OS X and iOS.
     -- The flag currently does nothing on Windows and Linux, and on Android it is effectively always enabled.
     t.window.highdpi = true
-    t.window.usedpiscale = true			-- Enable automatic DPI scaling when highdpi is set to true as well (boolean)
+
+    --- *** PEARL FROM THE MUDBANK ***
+    -- setting usedpiscale to true really messes with the layout on Android
+    t.window.usedpiscale = false			-- Enable automatic DPI scaling when highdpi is set to true as well (boolean)
 
     -- If set to true this allows the user to resize the game's window.
     -- In version 11.4 and later for Android, this also allows changing orientation between landscape and portrait.

@@ -9,17 +9,18 @@ local P = {}
 ---@field score integer cardScoreSum * multiplier
 ---@field cards Card[]
 
-P.handInfo = {
-    ['Royal Flush'] = {score=100, cards=5},
-    ['Straight Flush'] = {score=75, cards=5},
-    ['Four of a Kind'] = {score=50, cards=4},
-    ['Full House'] = {score=25, cards=5},
-    ['Flush'] = {score=20, cards=5},
-    ['Straight'] = {score=15, cards=5},
+local handInfo = {
+    -- https://en.wikipedia.org/wiki/List_of_poker_hands
+    ['Royal Flush']     = {score=100, cards=5},
+    ['Straight Flush']  = {score=75, cards=5},
+    ['Four of a Kind']  = {score=50, cards=4},
+    ['Full House']      = {score=25, cards=5},
+    ['Flush']           = {score=20, cards=5},
+    ['Straight']        = {score=15, cards=5},
     ['Three of a Kind'] = {score=10, cards=3},
-    ['Two Pair'] = {score=5, cards=4},
-    ['One Pair'] = {score=2, cards=2},
-    ['High Card'] = {score=1, cards=1},
+    ['Two Pair']        = {score=5, cards=4},
+    ['One Pair']        = {score=2, cards=2},
+    ['High Card']       = {score=1, cards=1},
 }
 
 ---@return boolean
@@ -32,8 +33,9 @@ local function isCard(card)
 end
 
 ---@param hand Card[]
+---@return boolean
 local function isFlush(hand)
-    if #hand < 2 then
+    if #hand ~= 5 then
         return false
     end
     local suit = hand[1].suit
@@ -45,36 +47,58 @@ local function isFlush(hand)
     return true
 end
 
---- returns isStraight (boolean), isRoyalStraight (boolean)
 ---@param hand Card[]
----@return boolean, boolean
-local function checkStraight(hand)
+---@return boolean
+local function isRoyal(hand)
+    assert(#hand==5)
+    local vals = {}
+    for i = 1, 5 do
+        vals[i] = hand[i].ord
+    end
+    table.sort(vals)        -- sort into increasing order
+    -- assert(vals[1]<=vals[2], string.format('%d %d %d %d %d', vals[1], vals[2], vals[3], vals[4], vals[5]))
+    return vals[1] == 10    -- 10, 11, 12, 13, 14
+end
+
+---@param hand Card[]
+---@return boolean
+local function isStraight(hand)
     if #hand ~= 5 then
-        return false, false
+        return false
     end
 
     local vals = {}
     for i = 1, 5 do
         vals[i] = hand[i].ord
     end
-    table.sort(vals)
+    table.sort(vals)    -- sort into increasing order
+    -- assert(vals[1]<=vals[2], string.format('%d %d %d %d %d', vals[1], vals[2], vals[3], vals[4], vals[5]))
 
+    -- check if in increasing order
     for i = 2, 5 do
-        if vals[i] == vals[i - 1] then
-            return false, false
+        if vals[i-1] + 1 ~= vals[i] then
+            return false
         end
     end
 
-    if vals[5] - vals[1] == 4 then
-        return true, (vals[1] == 10)
-    end
+    return true
+
+    -- for i = 2, 5 do
+    --     if vals[i] == vals[i - 1] then
+    --         return false, false
+    --     end
+    -- end
+
+    -- if vals[5] - vals[1] == 4 then
+    --     return true, (vals[1] == 10)
+    -- end
 
     -- Wheel straight: A-2-3-4-5 -> sorted values are 2, 3, 4, 5, 14
-    if vals[1] == 2 and vals[2] == 3 and vals[3] == 4 and vals[4] == 5 and vals[5] == 14 then
-        return true, false
-    end
+    -- if vals[1] == 2 and vals[2] == 3 and vals[3] == 4 and vals[4] == 5 and vals[5] == 14 then
+    --     return true, false
+    -- end
 
-    return false, false
+    -- return false, false
 end
 
 -- Filters out kickers/unscored cards for rank-grouping hands.
@@ -82,8 +106,8 @@ end
 ---@param handType string
 ---@return Card[]
 local function filterScoredCards(hand, handType)
-    assert(P.handInfo[handType])
-    if P.handInfo[handType].cards == 5 then
+    assert(handInfo[handType])
+    if handInfo[handType].cards == 5 then
         return hand
     end
 
@@ -144,9 +168,9 @@ local function classifyHand(hand)
             pairCount = pairCount + 1
         end
     end
-
-    local flush = (#hand == 5) and isFlush(hand)
-    local straight, royal = checkStraight(hand)
+    local flush = isFlush(hand)
+    local royal = flush and isRoyal(hand)
+    local straight = isStraight(hand)
 
     local handType
     if flush and straight and royal then
@@ -176,7 +200,7 @@ local function classifyHand(hand)
     for _, c in ipairs(scoredCards) do
         cardScoreSum = cardScoreSum + c.score
     end
-    local multiplier = P.handInfo[handType].score
+    local multiplier = handInfo[handType].score
     local score = cardScoreSum * multiplier
 
     return {

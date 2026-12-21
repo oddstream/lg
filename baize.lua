@@ -32,7 +32,9 @@ local jinn = require 'jinn'
 ---@field allLabels Label[]
 ---@field rightLabels Label[]
 ---@field botHandLabels Label[]
+---@field botHandTotalLabel Label
 ---@field apeHandLabels Label[]
+---@field apeHandTotalLabel Label
 ---@field buttons Button[]
 ---@field widgets Widget[]
 ---@field knockButton Widget
@@ -148,7 +150,7 @@ function Baize.new(rounds)
 
     o.cashoutButton = Button.new({
         state = 'hidden',
-        text = 'Cash Out',
+        text = 'Cashout',
         radiusFactor = 2,
         backColor = 'Gold',
         foreColor = 'Black',
@@ -183,12 +185,13 @@ function Baize.new(rounds)
 
     o.botHandLabels = {}
     o.apeHandLabels = {}
-    for _ = 1, 6 do
+    for _ = 1, 5 do
         table.insert(o.botHandLabels,
             Label.new({
-                justify = 'left',
-                foreColor = 'Ivory',
-                -- backColor = 'Green',
+                widthScale = 2,
+                align = 'center',
+                foreColor = 'Gold',
+                -- backColor = 'Black',
                 state = 'enabled',
                 statemap = {
                     ['setup']           = 'hidden',
@@ -203,15 +206,41 @@ function Baize.new(rounds)
             }))
         table.insert(o.apeHandLabels,
             Label.new({
-                justify = 'left',
-                foreColor = 'Ivory',
+                widthScale = 2,
+                align = 'center',
+                foreColor = 'Gold',
                 -- backColor = 'Black',
                 state = 'enabled'
             }))
     end
+    o.botHandTotalLabel = Label.new({
+        widthScale = 2,
+        align = 'center',
+        foreColor = 'Ivory',
+        -- backColor = 'Black',
+        state = 'enabled',
+            statemap = {
+                ['setup']           = 'hidden',
+                ['recall']          = 'hidden',
+                ['gameover']        = 'hidden',
+                ['apeKnockOrDraw']  = 'hidden',
+                ['apeDiscard']      = 'hidden',
+                ['botKnockOrDraw']  = 'hidden',
+                ['botDiscard']      = 'hidden',
+                ['cashout']         = 'enabled',
+            }
+    })
+    o.apeHandTotalLabel = Label.new({
+        widthScale = 2,
+        align = 'center',
+        foreColor = 'Ivory',
+        -- backColor = 'Black',
+        state = 'enabled',
+    })
 
     o.allLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
+        o.botHandTotalLabel, o.apeHandTotalLabel
     }
     for _, l in ipairs(o.botHandLabels) do
         table.insert(o.allLabels, l)
@@ -511,7 +540,7 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
         local widget = self.stroke.object
         if widget:isPointOver(x, y) then
             if type(widget.fn) == 'function' then
-                util.play('blip')
+                util.play('click')
                 widget.fn()
             end
         end
@@ -561,7 +590,8 @@ function Baize:resize(w, h)
     -- log.info("Baize resized to: " .. w .. "x" .. h)
     self.backgroundCanvas = nil	-- regenerate this at next draw()
 
-    local r = {x=0, y=0, width=w, height=h} -- rectangle to position cards within
+    local r = {x=0, y=0, width=w, height=h} -- rectangle to position everything within
+    -- consider using love.window.getSafeArea()
 
     -- cardWidth has been resized by _G.SETTINGS.resize(w, h) in main.lua
     _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
@@ -585,32 +615,29 @@ function Baize:resize(w, h)
         )
     end
 
-    -- sort button sits above Play/Cashout buttons
-    -- self.sortButton:resize(w, h)
-    -- self.sortButton:setPosition(
-    --     x,
-    --     self.knockButton.y - (self.sortButton.radius * 2) - (self.sortButton.radius / 2)
-    -- )
-
     for _, l in ipairs(self.allLabels) do
         l:resize(w, h)
     end
+
     local y = r.y
     for _, l in ipairs(self.rightLabels) do
         l:setPosition(r.width - l.width, y)
         y = y + l.height
     end
 
-    y = r.y
-    for i = 1, #self.botHandLabels do
-        self.botHandLabels[i]:setPosition(r.x, y)
-        y = y + self.botHandLabels[i].height
+    y = self.botHand.y - self.botHandTotalLabel.height
+    self.botHandTotalLabel:setPosition(r.x, y)
+    for _, l in ipairs(self.botHandLabels) do
+        y = y + l.height
+        l:setPosition(r.x, y)
     end
 
-    y = r.height - (self.apeHandLabels[1].height * #self.apeHandLabels)
-    for i = 1, #self.apeHandLabels do
-        self.apeHandLabels[i]:setPosition(r.x, y)
-        y = y + self.apeHandLabels[i].height
+    -- gives enough space to show 4 of the 5 possible ape hand labels
+    y = self.apeHand.y - self.apeHandTotalLabel.height
+    self.apeHandTotalLabel:setPosition(r.x, y)
+    for _, l in ipairs(self.apeHandLabels) do
+        y = y + l.height
+        l:setPosition(r.x, y)
     end
 
 end

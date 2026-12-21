@@ -4,7 +4,6 @@ local Widget = require 'ui_widget'
 local util = require 'util'
 
 ---@class Label : Widget
----@field justify string
 
 local Label = {}
 Label.__index = Label
@@ -13,12 +12,14 @@ setmetatable(Label, {__index = Widget})
 ---@param o table
 function Label.new(o)
     o = Widget.new(o)
-    o.width = o.width or _G.SETTINGS.cardHeight
-    o.height = o.height or _G.SETTINGS.cardWidth / 2
+    o.widthScale = o.widthScale or 1
+    o.width = o.widthScale * _G.SETTINGS.cardHeight
+    o.heightScale = o.heightScale or 1
+    o.height = o.heightScale * (_G.SETTINGS.cardWidth / 2)
     o.backColor = o.backColor or ''
     o.foreColor = o.foreColor or 'CornflowerBlue'
     o.state = o.state or 'enabled'
-    o.justify = o.justify or 'center'
+    o.align = o.align or 'center'
     return setmetatable(o, Label)
 end
 
@@ -27,8 +28,8 @@ end
 function Label:resize(w, h)
     -- a label is half a card on it's side
     --- text wider than the label will overflow harmlessly
-    self.width = _G.SETTINGS.cardHeight
-    self.height = _G.SETTINGS.cardWidth / 2
+    self.width = self.widthScale * _G.SETTINGS.cardHeight
+    self.height = self.heightScale * (_G.SETTINGS.cardWidth / 2)
 end
 
 function Label:draw()
@@ -43,7 +44,7 @@ function Label:draw()
     if self.text then
         love.graphics.setFont(_G.UI_FONT)
         util.setColor(self.foreColor)
-        if self.justify == 'left' then
+        if self.align == 'left' then
             util.printLeft(self.text, self.x, self.y, self.width, self.height)
         else
             util.printCentered(self.text, self.x, self.y, self.width, self.height)
