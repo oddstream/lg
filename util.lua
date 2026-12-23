@@ -219,4 +219,32 @@ function Util.play(name)
     end
 end
 
+---@param text string
+---@param font love.Font
+---@param foreColor string
+---@param backColor string
+---@return love.Canvas
+function Util.createTextTexture(text, font, foreColor, backColor)
+    love.graphics.setFont(font)
+
+    local tw = font:getWidth(text)
+    local th = font:getHeight()
+    local rw = tw + font:getWidth('M') * 2
+    local rh = th + font:getHeight()
+
+    local canvas = love.graphics.newCanvas(rw, rh)
+    love.graphics.setCanvas(canvas)
+    if Util.isColor(backColor) then
+        Util.setColor(backColor)
+        love.graphics.rectangle('fill', 0, 0, rw, rh)
+    end
+    if Util.isColor(foreColor) then
+        Util.setColor(foreColor)
+        love.graphics.print(text, (rw / 2) - (tw / 2), (rh / 2) - (th / 2))
+    end
+    love.graphics.setCanvas()
+
+    return canvas
+end
+
 return Util

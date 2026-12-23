@@ -1,26 +1,37 @@
 -- poker.lua
 
+local util = require 'util'
+
 local P = {}
 
 ---@class (exact) PokerInfo
 ---@field handType string
----@field cardScoreSum integer
+---@field ordSum integer
+---@field scoreSum integer
 ---@field multiplier integer
----@field score integer cardScoreSum * multiplier
+---@field score integer scoreSum * multiplier
 ---@field cards Card[]
 
 local handInfo = {
     -- https://en.wikipedia.org/wiki/List_of_poker_hands
-    ['Royal Flush']     = {score=100, cards=5},
-    ['Straight Flush']  = {score=75, cards=5},
-    ['Four of a Kind']  = {score=50, cards=4},
-    ['Full House']      = {score=25, cards=5},
-    ['Flush']           = {score=20, cards=5},
-    ['Straight']        = {score=15, cards=5},
-    ['Three of a Kind'] = {score=10, cards=3},
-    ['Two Pair']        = {score=5, cards=4},
-    ['One Pair']        = {score=2, cards=2},
-    ['High Card']       = {score=1, cards=1},
+    ['Royal Flush']     = {multiplier=100, cards=5},
+    ['Straight Flush']  = {multiplier=75, cards=5},
+    ['Four of a Kind']  = {multiplier=50, cards=4},
+    ['Full House']      = {multiplier=25, cards=5},
+    ['Flush']           = {multiplier=20, cards=5},
+    ['Straight']        = {multiplier=15, cards=5},
+    ['Three of a Kind'] = {multiplier=10, cards=3},
+    ['Two Pair']        = {multiplier=5, cards=4},
+    ['One Pair']        = {multiplier=2, cards=2},
+    ['High Card']       = {multiplier=0, cards=1},
+    -- a High Card does not score in this game
+    -- also use multiplier=0 (not 1) for High Card to prevent pairs not being in melds
+    -- when a deadwood High Card scores higher than a pair of cards
+    -- pair of twos (2x2=4)
+    -- pair of threes (3x2=6)
+    -- pair of fours (2x4=8)
+    -- pair of fives (2x5=10)
+    -- two pair of 3 and 2 (6+4x5=50)
 }
 
 ---@return boolean
@@ -111,17 +122,10 @@ local function filterScoredCards(hand, handType)
         return hand
     end
 
+    -- the hand is NOT sorted into decreasing ord
     if handType == 'High Card' then
-        local bestCard = hand[1]
-        local bestRank = hand[1].ord
-        for i = 2, #hand do
-            local r = hand[i].ord
-            if r > bestRank then
-                bestRank = r
-                bestCard = hand[i]
-            end
-        end
-        return { bestCard }
+        table.sort(hand, function(a,b) return a.ord > b.ord end)
+        return { hand[1] }
     end
 
     local rankCounts = {}
@@ -145,6 +149,8 @@ local function filterScoredCards(hand, handType)
             scored[#scored + 1] = hand[i]
         end
     end
+
+    table.sort(scored, function(a,b) return a.ord > b.ord end)
     return scored
 end
 
@@ -196,16 +202,18 @@ local function classifyHand(hand)
     end
 
     local scoredCards = filterScoredCards(hand, handType)
-    local cardScoreSum = 0
+    local ordSum, scoreSum = 0, 0
     for _, c in ipairs(scoredCards) do
-        cardScoreSum = cardScoreSum + c.score
+        ordSum = ordSum + c.ord         -- for internal scoring
+        scoreSum = scoreSum + c.score   -- external (user-view) scoring
     end
-    local multiplier = handInfo[handType].score
-    local score = cardScoreSum * multiplier
+    local multiplier = handInfo[handType].multiplier
+    local score = scoreSum * multiplier
 
     return {
         handType = handType,
-        cardScoreSum = cardScoreSum,
+        ordSum = ordSum,
+        scoreSum = scoreSum,
         multiplier = multiplier,
         score = score,
         cards = scoredCards,
@@ -258,7 +266,10 @@ function P.findBestHand(cards)
     local best
     for i = 1, #candidates do
         local eval = classifyHand(candidates[i])
-        if not best or eval.score > best.score then
+        if not best then
+            best = eval
+        elseif eval.ordSum * eval.multiplier > best.ordSum * best.multiplier then
+            -- use ordSum (not scoreSum) so we can tell the difference between KKKJJ and QQJJJ
             best = eval
         end
     end

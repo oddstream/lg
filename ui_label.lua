@@ -36,7 +36,7 @@ function Label:draw()
 
     if self.state == 'hidden' then return end
 
-    if self.backColor and _G.COLORS[self.backColor] then
+    if util.isColor(self.backColor) then
         util.setColor(self.backColor)
         love.graphics.rectangle('fill', self.x, self.y, self.width, self.height)
     end

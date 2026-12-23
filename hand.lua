@@ -80,10 +80,11 @@ function Hand:cardDragged(c)
 
     -- we can remove c from this table because we
     -- only need it's x position, not it's index
+    assert(isSorted(), 'card not x-sorted more than once under mysterious circumstances (pre)')
     local idx = self:indexOf(c)
     assert(idx)
     table.remove(self.cards, idx)
-    assert(isSorted())	-- this has failed once under mysterious circumstances
+    assert(isSorted(), 'card not x-sorted more than once under mysterious circumstances (post)')
 
     -- reinsert c after cards with a smaller value for x
     -- classic 'insert into sorted list' problem
@@ -95,6 +96,7 @@ function Hand:cardDragged(c)
     table.insert(self.cards, i, c)
     c.owner = self
     c.meld = 0
+    -- TODO need a Jinn:apeHandChanged
     self:fan()
 end
 

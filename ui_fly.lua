@@ -5,8 +5,7 @@ local log = require 'log'
 local util = require 'util'
 
 ---@class (exact) Fly
----@field text string
----@field foreColor string
+---@field texture love.Texture
 ---@field pos table
 ---@field dst table
 ---@field startTime number
@@ -14,6 +13,9 @@ local util = require 'util'
 ---@field new function
 ---@field update function
 ---@field draw function
+
+---@type love.Font|nil
+local font = nil
 
 ---@type Fly[]
 local list = {}
@@ -25,7 +27,6 @@ Fly.__index = Fly
 ---@return boolean
 local function _nearEnough(self)
     return math.abs(self.pos.x - self.dst.x) < 1.0 and math.abs(self.pos.y - self.dst.y) < 1.0
-    -- return self.x == self.dst.x and self.y == self.dst.y
 end
 
 ---@param src table
@@ -43,15 +44,16 @@ function Fly.new(src, dst, text, fn)
     assert(type(dst.height)=='number')
     assert(type(dst.foreColor)=='string')
     local o = {
-        text = text,
-        foreColor = dst.foreColor,
         startTime = love.timer.getTime(),
         fn = fn
     }
+    if font == nil then
+        font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 3)
+    end
     local tw, th = _G.UI_FONT:getWidth(text), _G.UI_FONT:getHeight()
     o.pos = { x = src.x + src.width / 2 - tw/2, y = src.y + src.height / 2 - th/2}
     o.dst = { x = dst.x + dst.width / 2 - tw/2, y = dst.y + dst.height / 2 - th/2}
-
+    o.texture = util.createTextTexture(text, font, dst.foreColor, '')
     table.insert(list, setmetatable(o, Fly))
 end
 
@@ -79,12 +81,10 @@ end
 
 function Fly.draw()
     if #list > 0 then
-        love.graphics.setFont(_G.UI_FONT)
-        for _, f in ipairs(list) do
-            util.setColor(f.foreColor)
-            love.graphics.print(f.text, f.pos.x, f.pos.y)
-        end
         love.graphics.setColor(1, 1, 1, 1)
+        for _, f in ipairs(list) do
+            love.graphics.draw(f.texture, f.pos.x, f.pos.y)
+        end
     end
 end
 

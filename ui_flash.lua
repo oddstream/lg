@@ -9,13 +9,6 @@ local util = require 'util'
 ---@field duration number
 ---@field elapsed number
 ---@field texture love.Canvas
----@field x number
----@field y number
----@field mw number
----@field mh number
----@field rw number
----@field rh number
----@field gap number
 ---@field new function
 ---@field flush function
 ---@field resize function
@@ -51,24 +44,7 @@ function Flash.new(text)
     if font == nil then
         font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 1.5)
     end
-    o.mw = font:getWidth(text)
-    o.mh = font:getHeight()
-    o.rw = o.mw + font:getWidth('M') * 3
-    o.rh = o.mh + font:getHeight()
-    o.gap = font:getWidth('M')
-    -- create a texture to avoid calling rectangle, print every frame
-    love.graphics.setDefaultFilter('linear', 'linear', 1)
-    local canvas = love.graphics.newCanvas(o.rw, o.rh)
-    love.graphics.setCanvas(canvas)
-    -- util.setColor('UiBackground')
-    -- love.graphics.rectangle('fill', 0, 0, o.rw, o.rh)
-    util.setColor('Gold')
-    love.graphics.setFont(font)
-    love.graphics.print(o.text, (o.rw / 2) - (o.mw / 2), (o.rh / 2) - (o.mh / 2))
-    love.graphics.setCanvas()
-    o.texture = canvas
-    love.graphics.setDefaultFilter('nearest', 'nearest', 1)
-
+    o.texture = util.createTextTexture(o.text, font, 'Gold', '')
     table.insert(list, 1, setmetatable(o, Flash))
 end
 
@@ -102,13 +78,17 @@ function Flash.draw()
     end
     love.graphics.setColor(1,1,1,1)
     local w, h, _ = love.window.getMode()
-    local y = (h/2) - (list[1].rh/2)
+    local x, y-- nil on first iteration
     for i = 1, #list do
         local f = list[i]
-        f.x = (w/2) - (f.rw/2)
-        f.y = y
-        love.graphics.draw(f.texture, f.x, f.y)
-        y = y - f.rh
+        local rw = f.texture:getWidth()
+        local rh = f.texture:getHeight()
+        if not y then
+            y = (h/2) - (rh/2)
+        end
+        x = (w/2) - (rw/2)
+        love.graphics.draw(f.texture, x, y)
+        y = y - rh
     end
 end
 

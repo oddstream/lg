@@ -6,11 +6,11 @@ An experimental combination of [gin rummy](https://en.wikipedia.org/wiki/Gin_rum
 
 ## How to play
 
-This is a two-player game, where the computer ('bot') plays against you, a human ('ape'). Ape and bot take turns to play.
+This is a two-player game, where the computer ('bot') plays against you, a human ('ape'). Bot and ape take turns to play.
 
-Each game is divided into a number of rounds played with a regular pack of 52 cards, each round continuing until the pack is exhausted or one player 'knocks', after which the winner of that round is declared. You can only knock when the sum of the ordinals on the deadwood cards is less than or equal to 10.
+Each game is divided into a number of rounds played with a regular pack of 52 cards, each round continuing until the pack is exhausted or one player 'knocks', after which the winner of that round is declared. You can only knock when the sum of the ordinals on the 'deadwood' cards is less than or equal to 10.
 
-Play consists of first choosing a stock or discard card to add to your hand, after which your hand is auto-sorted into the best poker hands. Then you discard a card from your hand. Then, the other player takes a turn. Players take turns to play first.
+Play consists of first choosing a stock or discard card to add to your hand, after which your hand is auto-sorted into the best poker hands. Then you discard a card from your hand. Then, the other player takes a turn. Ape and bot take turns to play first.
 
 Is it a game of skill? Yes, you can play badly/randomly and the bot will beat you, by a lot.
 
@@ -34,13 +34,13 @@ The poker hands are scoring by adding up the score of each card (2 to 10 score t
 |Two Pair|5|
 |One Pair|2|
 
-A single 'High Card' is not scored, because the deadwood is made of single cards. 
-
 The multipliers are taken from the American point system for the game of [Poker Squares](https://en.wikipedia.org/wiki/Poker_squares).
 
-This system generates scores much larger than those in gin rummy, diminishing the effect scores of deadwood cards, which is partly why this game currently disregards them. I don't see that tactical play would be affected by subtracting deadwood from the  hand scores.
+A single 'High Card' is not scored, because the deadwood is made of single cards. 
 
-In general, don't knock if your hand's score is below 1000, and knock if it's above 2000. Watch the way the bot draws and discards cards to get a feel for it's hand.
+This system generates scores much larger than those in gin rummy, diminishing the effect of deadwood cards, which is partly why this game currently disregards them. I don't see that tactical play would be affected by subtracting deadwood from the hand scores.
+
+Playing tips - in general, don't knock if your hand's score is below 1000, and knock if it's above 2000. You would normally discard a deadwood card, but sometimes you do better by discarding a low-ranking card from the formed poker hands. You don't *have* to knock if you get a gin hand (*i.e.* a hand with no deadwood). Watch the way the bot draws and discards cards to get a feel for it's hand.
 
 ## How to run
 
@@ -61,5 +61,5 @@ Sounds by [kenney.nl](https://www.kenney.nl/assets) and Victor Vashenko.
 
 ## This is a work-in progress
 
-I'm just trying to make a vaguely amusing core game. When that's done, there is a lot of scope for going full-Balatro, with an inter-round shop selling jokers, vouchers, wildcards, &c.
+I'm just trying to make a simple and vaguely amusing core game. When that's done, there is a lot of scope for going full-Balatro, with an inter- and intra-round shops selling discarded cards, jokers, vouchers, wildcards, &c.
 

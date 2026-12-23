@@ -1,6 +1,7 @@
 -- configuration file run before main.lua
 -- see https://love2d.org/wiki/Config_Files
 
+---@diagnostic disable-next-line
 function love.conf(t)
     t.identity = 'ginpoker' -- name of the save directory
     t.window.width = 1280    -- same as U11 tablet

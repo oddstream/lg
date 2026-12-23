@@ -22,7 +22,6 @@ local util = require 'util'
 ---@field src {x:number, y:number}|nil
 ---@field dst {x:number, y:number}|nil
 ---@field flipStartTime number|nil
----@field aniTime number
 ---@field lerpStartTime number|nil
 ---@field __index Card
 ---@field __tostring function
@@ -195,7 +194,6 @@ end
 ---@return boolean
 local function _nearEnough(self)
     return math.abs(self.x - self.dst.x) < 1.0 and math.abs(self.y - self.dst.y) < 1.0
-    -- return self.x == self.dst.x and self.y == self.dst.y
 end
 
 function Card:stopTransition()
@@ -225,15 +223,6 @@ function Card:transitionTo(x, y)
 
     self.src = {x = self.x, y = self.y}
     self.dst = {x = x, y = y}
-
-    -- especially when selecting a card, we need the animation to be snappy
-    -- if util.distance(self.x, self.y, x, y) < _G.SETTINGS.cardHeight / 2 then
-    --     self.aniTime = 0.1
-    --     self.aniFunc = util.lerp
-    -- else
-        self.aniTime = _G.SETTINGS.aniSpeed
-        self.aniFunc = util.smoothstep
-    -- end
     self.lerpStartTime = love.timer.getTime()
 end
 
@@ -284,9 +273,9 @@ function Card:update(dt_seconds)
     if self:transitioning() then
         if not _nearEnough(self) then
             -- Calculate the fraction of the total duration that has passed
-            local t = (love.timer.getTime() - self.lerpStartTime) / self.aniTime
-            self.x = self.aniFunc(self.src.x, self.dst.x, t)
-            self.y = self.aniFunc(self.src.y, self.dst.y, t)
+            local t = (love.timer.getTime() - self.lerpStartTime) / _G.SETTINGS.aniSpeed
+            self.x = util.smoothstep(self.src.x, self.dst.x, t)
+            self.y = util.smoothstep(self.src.y, self.dst.y, t)
             -- local rate = 10.0	-- too low gives settling flicker
             -- https://www.gamedeveloper.com/programming/improved-lerp-smoothing-
             -- value = lerp(target, value, exp2(-rate*deltaTime))
@@ -312,7 +301,8 @@ function Card:update(dt_seconds)
 
     if self:flipping() then
         -- Calculate the fraction of the total duration that has passed
-        local t = (love.timer.getTime() - self.flipStartTime) / (_G.SETTINGS.aniSpeed / 3)
+        -- increase the number aniSpeed is divided by to flip faster
+        local t = (love.timer.getTime() - self.flipStartTime) / (_G.SETTINGS.aniSpeed / 6)
         if self.flipDirection < 0 then
             self.flipWidth = util.lerp(1.0, 0.0, t)
             if self.flipWidth <= 0.0 then

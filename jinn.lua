@@ -11,7 +11,6 @@ local log = require 'log'
 local poker = require 'poker'
 local Card  = require 'card'
 local Flash = require 'ui_flash'
-local Fly = require 'ui_fly'
 local Gameover = require 'gameover'
 local util = require 'util'
 
@@ -50,7 +49,8 @@ end
 ---@param rounds integer
 ---@return Jinn
 function Jinn.new(baize, rounds)
-    local o = {baize = baize,
+    local o = {
+        baize = baize,
         state = 'setup',
         rounds = rounds,
         round = 0,	-- first setup bumps this to 1
@@ -77,11 +77,13 @@ function Jinn:findMelds(cards)
     for _, c in ipairs(cards) do
         c.meld = 6
     end
+
     local meldScore = 0
     local info
     local meld = 0
     ---@type string[]
     local strs = {}
+
     repeat
         -- make an array of all the deadwood cards
         local arr = {}
@@ -90,24 +92,25 @@ function Jinn:findMelds(cards)
                 arr[#arr + 1] = c
             end
         end
+        if #arr == 0 then break end
+
         -- find best poker hand in deadwood cards
-        if #arr > 0 then
-            info = poker.findBestHand(arr)
-            if info.handType ~= 'High Card' then
-                meld = meld + 1
-                -- mark the cards in the best poker hand
-                for _, c in ipairs(info.cards) do
-                    c.meld = meld
-                end
-                meldScore = meldScore + info.score
-                strs[#strs+1] = string.format('%s %d x %d = %d',
-                    info.handType,
-                    info.cardScoreSum,
-                    info.multiplier,
-                    info.score)
-            end
+        info = poker.findBestHand(arr)
+        if info.handType == 'High Card' then break end
+
+        meld = meld + 1
+        -- mark the cards in the best poker hand
+        for _, c in ipairs(info.cards) do
+            c.meld = meld
         end
-    until #arr == 0 or info.handType == 'High Card'
+        meldScore = meldScore + info.score
+        strs[#strs+1] = string.format('%s %d x %d = %d',
+            info.handType,
+            info.scoreSum,
+            info.multiplier,
+            info.score)
+    until false
+
     -- sum the deadwood card scores
     local deadwood = 0
     for _, c in ipairs(cards) do
@@ -215,23 +218,23 @@ function Jinn:cashout()
     if self.botScoreThisRound > self.apeScoreThisRound then
         Flash.new(string.format('Bot wins round'))
         self.botRoundsWon = self.botRoundsWon + 1
-        Fly.new(self.baize.botHand,
-            self.baize.botRoundsWonLabel,
-            '+1',
-            function()
-                self.baize.botRoundsWonLabel.text = string.format('Bot %d', self.botRoundsWon)
-            end
-        )
+        -- Fly.new(self.baize.botHand,
+        --     self.baize.botRoundsWonLabel,
+        --     '+1',
+        --     function()
+        --         self.baize.botRoundsWonLabel.text = string.format('Bot %d', self.botRoundsWon)
+        --     end
+        -- )
     elseif self.apeScoreThisRound > self.botScoreThisRound then
         Flash.new(string.format('Ape wins round'))
         self.apeRoundsWon = self.apeRoundsWon + 1
-        Fly.new(self.baize.apeHand,
-            self.baize.apeRoundsWonLabel,
-            '+1',
-            function()
-                self.baize.apeRoundsWonLabel.text = string.format('Ape %d', self.apeRoundsWon)
-            end
-        )
+        -- Fly.new(self.baize.apeHand,
+        --     self.baize.apeRoundsWonLabel,
+        --     '+1',
+        --     function()
+        --         self.baize.apeRoundsWonLabel.text = string.format('Ape %d', self.apeRoundsWon)
+        --     end
+        -- )
     else
         Flash.new('Round drawn')
     end
@@ -258,7 +261,6 @@ function Jinn:action()
         self:apeHandChanged()
 
         self.baize.roundLabel.text = string.format('Round %d of %d', self.round, self.rounds)
-
         self.baize.botRoundsWonLabel.text = string.format('Bot %d',self.botRoundsWon)
         self.baize.apeRoundsWonLabel.text = string.format('Ape %d',self.apeRoundsWon)
 
@@ -268,7 +270,7 @@ function Jinn:action()
             self:setState 'apeKnockOrDraw'  -- ape goes first on round 1
         end
 
-        Flash.new(string.format('Starting round %d', self.round))
+        Flash.new(string.format('Round %d', self.round))
 
     elseif self.state == 'recall' then
         self.baize:recall()
@@ -291,6 +293,9 @@ function Jinn:action()
             self:knock()
         elseif self.baize.botHand.deadwood <= 10 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
             -- cheat
+            Flash.new('Bot knocks!')
+            self:knock()
+        elseif self.baize.botHand.deadwood <= 10 and self.baize.botHand.meldScore >= 2000 then
             Flash.new('Bot knocks!')
             self:knock()
         elseif not next(self.baize.stock.cards) then
@@ -345,31 +350,83 @@ function Jinn:action()
     elseif self.state == 'botDiscard' then
 
         -- do not fiddle with the ape hand, as it will change the ape card meld numbers
+        -- so don't discard a card that would be helpful to ape
+        -- that would be cheating, anyway
 
+        -- removing a deadwood card won't affect score, so start with them
+        -- only look at all cards if there is no deadwood
+        -- TODO don't discard if #cards > 4 and there are 4 of one suit
+        -- TODO don't discard if #cards > 3 and there are 3 of one suit
+        -- finally, discard card with lowest rank/ord
+
+        local hand = self.baize.botHand
+        local cards = hand.cards
         local discardIndex = 0
-        local bestScore = 0
 
-        for i = 1, #self.baize.botHand.cards do
-            local arr = {}
-            for j, c in ipairs(self.baize.botHand.cards) do
-                if i  ~= j then
-                    arr[#arr+1] = c
+        if hand.deadwood == 0 then
+            local bestScore = 0
+            for i = 1, #cards do
+                local arr = {}
+                for j, c in ipairs(cards) do
+                    if i  ~= j then
+                        arr[#arr+1] = c
+                    end
+                end
+                local score, _, _ = self:findMelds(arr)
+                if score >= bestScore then  -- try to discard rightmost (smallest ord)
+                    bestScore = score
+                    discardIndex = i
                 end
             end
-            local score, _, _ = self:findMelds(arr)
-            if score >= bestScore then  -- try to discard rightmost (smallest ord)
-                bestScore = score
-                discardIndex = i
+            for _, c in ipairs(cards) do c.meld = 0 end   -- stops green cards in discard/stock
+        else
+            -- cards have been sorted into increasing meld order and decreasing ord
+            -- so smallest ranked deadwood card will be the last card
+            discardIndex = #cards
+--[[
+            -- count the deadwood cards
+            local nd = 0
+            local suitFreq = {}
+            for _, c in ipairs(cards) do
+                if c.meld == 6 then
+                    nd = nd + 1
+                    suitFreq[c.suit] = (suitFreq[c.suit] or 0) + 1
+                end
             end
+            -- for i,v in pairs(suitFreq) do log.info(i, v) end
+            if nd > 3 then
+                -- suitFreq is unordered key=value pairs, cannot be sorted directly
+                local rarestSuit, lowestCount
+                for k,v in pairs(suitFreq) do
+                    if rarestSuit == nil then
+                        rarestSuit = k
+                        lowestCount = v
+                    else
+                        if v < lowestCount then
+                            lowestCount = v
+                            rarestSuit = k
+                        end
+                    end
+                end
+                -- find the card with the lowest ord that has the rarest suit
+                for i=#cards, 1, -1 do
+                    if cards[i].meld ~= 6 then break end
+                    if cards[i].suit == rarestSuit then
+                        discardIndex = i
+                        log.info('discard', tostring(cards[i]))
+                        break
+                    end
+                end
+            end
+]]
         end
-        for _, c in ipairs(self.baize.botHand.cards) do c.meld = 0 end   -- stops green cards in discard/stock
 
         if discardIndex == 0 then
             log.warn('discardIndex is 0')
-            discardIndex = #self.baize.botHand.cards
+            discardIndex = #cards
         end
 
-        local c = self.baize.botHand:removeByIndex(discardIndex)
+        local c = hand:removeByIndex(discardIndex)
         -- log.info('bot discards', util.card(c), 'meld', c.meld)
         self.baize.discard:push(c)
         self:botHandChanged()
