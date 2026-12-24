@@ -67,6 +67,9 @@ end
 ---@param state 'setup'|'recall'|'apeKnockOrDraw'|'apeDiscard'|'botKnockOrDraw'|'botDiscard'|'cashout'|'gameover'
 function Jinn:setState(state)
     self.state = state
+    if state == 'apeKnockOrDraw' then
+        self.baize:undoPush()
+    end
 end
 
 --- this doesn't belong in Jinn
@@ -260,6 +263,8 @@ function Jinn:action()
         self:botHandChanged()
         self:apeHandChanged()
 
+        self.baize.undoStack = {}
+
         self.baize.roundLabel.text = string.format('Round %d of %d', self.round, self.rounds)
         self.baize.botRoundsWonLabel.text = string.format('Bot %d',self.botRoundsWon)
         self.baize.apeRoundsWonLabel.text = string.format('Ape %d',self.apeRoundsWon)
@@ -288,15 +293,17 @@ function Jinn:action()
 
         if self.baize.botHand.deadwood == 0 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
             -- cheat - keep playing if ape score > bot score
-            Flash.new('Bot has a gin hand!')
-            Flash.new('Bot knocks!')
+            Flash.new('Bot has a gin hand')
+            Flash.new('Bot knocks')
             self:knock()
-        elseif self.baize.botHand.deadwood <= 10 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
-            -- cheat
+        elseif self.baize.botHand.deadwood <= 10
+            and self.baize.botHand.meldScore > self.baize.apeHand.meldScore
+            and self.botRoundsWon < self.apeRoundsWon then
+            -- aggressive cheat (if losing) hence deliberate !
             Flash.new('Bot knocks!')
             self:knock()
         elseif self.baize.botHand.deadwood <= 10 and self.baize.botHand.meldScore >= 2000 then
-            Flash.new('Bot knocks!')
+            Flash.new('Bot knocks')
             self:knock()
         elseif not next(self.baize.stock.cards) then
             Flash.new('Stock empty')
@@ -434,7 +441,7 @@ function Jinn:action()
 
     elseif self.state == 'apeKnockOrDraw' then
         if self.baize.apeHand.deadwood == 0 then
-            Flash.new('Ape has a gin hand!')
+            Flash.new('Ape has a gin hand')
         end
         -- waiting for ape, do nothing
         if not next(self.baize.stock.cards) then

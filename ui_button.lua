@@ -1,14 +1,17 @@
 -- ui_button.lua
 
 local Widget = require 'ui_widget'
+local log = require 'log'
 local util = require 'util'
 
 ---@class Button : Widget
----@field text string
+---@field text? string
+---@field icon? string 'assets/icons/' .. Button.icon .. '.png'
+---@field img? love.Image
 ---@field radius number
 ---@field radiusFactor number
 ---@field foreColor string
----@field backColor string
+---@field backColor? string
 
 local Button = {}
 Button.__index = Button
@@ -16,7 +19,22 @@ setmetatable(Button, {__index = Widget})
 
 ---@param o table
 function Button.new(o)
+    ---@class Button
     o = Widget.new(o)
+    if o.icon then
+        local fname = 'assets/icons/' .. o.icon .. '.png'
+        local imageData = love.image.newImageData(fname)
+        if not imageData then
+            log.error('could not load', fname)
+        else
+            o.img = love.graphics.newImage(imageData)
+            assert(o.img)
+            -- o.imgWidth = imageData:getWidth()
+            -- o.imgHeight = imageData:getHeight()
+            -- log.trace('loaded', fname, o.imgWidth, o.imgHeight)
+        end
+	end
+
     return setmetatable(o, Button)
 end
 
@@ -62,7 +80,11 @@ function Button:draw()
     util.setColor(backColor)
     love.graphics.circle('fill', x, y, self.radius)
 
-    if self.text then
+    if self.img then
+        util.setColor('White')
+        local imgWidth, imgHeight = self.img:getWidth(), self.img:getHeight()
+        love.graphics.draw(self.img, self.x - imgWidth/2, self.y - imgHeight/2)
+    elseif self.text then
         love.graphics.setFont(_G.UI_FONT)
 
         local foreColor
@@ -74,7 +96,7 @@ function Button:draw()
         util.setColor(foreColor)
         -- center the text in the circle
         local textY = y - _G.UI_FONT:getHeight() / 2
-        love.graphics.printf(self.text, x - self.radius, textY, self.radius * 2, "center")
+        love.graphics.printf(self.text, x - self.radius, textY, self.radius * 2, 'center')
     end
 
     love.graphics.setColor(1, 1, 1, 1)

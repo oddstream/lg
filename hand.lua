@@ -6,7 +6,7 @@ local Card = require 'card'
 local Pile = require 'pile'
 local util = require 'util'
 
----@class (exact) Hand: Pile
+---@class (exact) Hand : Pile
 ---@field __index Hand
 ---@field __tostring function
 ---@field size integer

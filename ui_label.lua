@@ -12,10 +12,7 @@ setmetatable(Label, {__index = Widget})
 ---@param o table
 function Label.new(o)
     o = Widget.new(o)
-    o.widthScale = o.widthScale or 1
-    o.width = o.widthScale * _G.SETTINGS.cardHeight
-    o.heightScale = o.heightScale or 1
-    o.height = o.heightScale * (_G.SETTINGS.cardWidth / 2)
+    -- width and height are from _G.SETTINGS
     o.backColor = o.backColor or ''
     o.foreColor = o.foreColor or 'CornflowerBlue'
     o.state = o.state or 'enabled'
@@ -26,10 +23,8 @@ end
 ---@param w number
 ---@param h number
 function Label:resize(w, h)
-    -- a label is half a card on it's side
-    --- text wider than the label will overflow harmlessly
-    self.width = self.widthScale * _G.SETTINGS.cardHeight
-    self.height = self.heightScale * (_G.SETTINGS.cardWidth / 2)
+    self.width = _G.SETTINGS.labelWidth
+    self.height = _G.SETTINGS.labelHeight
 end
 
 function Label:draw()

@@ -25,20 +25,27 @@ local jinn = require 'jinn'
 ---@field width number
 ---@field height number
 
+---@class (exact) PileState
+---@field botHand Card[]
+---@field stock Card[]
+---@field discard Card[]
+---@field apeHand Card[]
+
 ---@class (exact) Baize
 ---@field __index Baize
 ---@field __tostring function
 ---@field stroke table
 ---@field allLabels Label[]
----@field rightLabels Label[]
+---@field roundLabels Label[]
 ---@field botHandLabels Label[]
 ---@field botHandTotalLabel Label
 ---@field apeHandLabels Label[]
 ---@field apeHandTotalLabel Label
 ---@field buttons Button[]
 ---@field widgets Widget[]
----@field knockButton Widget
----@field cashoutButton Widget
+---@field undoButton Button
+---@field knockButton Button
+---@field cashoutButton Button
 ---@field roundLabel Label
 ---@field botRoundsWonLabel Label
 ---@field apeRoundsWonLabel Label
@@ -46,6 +53,7 @@ local jinn = require 'jinn'
 ---@field discard Discard
 ---@field botHand Hand
 ---@field apeHand Hand
+---@field undoStack PileState
 ---@field new function
 ---@field load function
 ---@field unload function
@@ -93,33 +101,38 @@ function Baize.new(rounds)
 
     o.allPiles = { o.stock, o.discard, o.botHand, o.apeHand }
 
+    o.undoStack = {}
+
     o.buttons = {}
---[[
-    o.sortButton = Button.new({
-        state = 'enabled',
-        text = 'Sort',
-        radiusFactor = 2,
-        backColor = 'CornflowerBlue',
+
+    o.undoButton = Button.new({
+        state = 'disabled',
+        icon = 'undo',
+        -- text = 'Undo',
+        radiusFactor = 3,
+        backColor = 'Black',
         foreColor = 'Ivory',
         statemap = {
-            ['setup']			= 'disabled',
-            ['gameover']		= 'disabled',
-            ['apeKnockOrDraw']	= 'enabled',
-            ['apeDiscard']		= 'enabled',
-            ['botKnockOrDraw']	= 'enabled',
-            ['botDiscard']		= 'enabled',
-            ['cashout']			= 'enabled',
+            ['setup']           = 'hidden',
+            ['gameover']        = 'hidden',
+            ['apeKnockOrDraw']  = function()
+                if #o.undoStack > 1 and o.jinn.state == 'apeKnockOrDraw' then
+                    return 'enabled'
+                else
+                    return 'hidden'
+                end
+            end,
+            ['apeDiscard']      = 'hidden',
+            ['botKnockOrDraw']  = 'hidden',
+            ['botDiscard']      = 'hidden',
+            ['cashout']         = 'hidden',
         },
         fn = function()
-            local meldScore, deadwood = o.jinn:findMelds(o.apeHand.cards)
-            o.apeHand.meldScore = meldScore
-            o.apeHand:sort()
-            o.apeHand:fan()
-            log.info('ape hand score', meldScore, 'deadwood', deadwood)
-        end,
-    })
-    table.insert(o.buttons, o.sortButton)
-]]
+            o:undoPop()
+        end
+        })
+    table.insert(o.buttons, o.undoButton)
+
     o.knockButton = Button.new({
         state = 'enabled',
         text = 'Knock',
@@ -168,19 +181,49 @@ function Baize.new(rounds)
     table.insert(o.buttons, o.cashoutButton)
 
     o.roundLabel =  Label.new({
-        backColor = 'Black',
+        -- backColor = 'Black',
         foreColor = 'Ivory',
         state = 'enabled',
+        statemap = {
+            ['setup']           = 'enabled',
+            ['recall']          = 'hidden',
+            ['gameover']        = 'enabled',
+            ['apeKnockOrDraw']  = 'enabled',
+            ['apeDiscard']      = 'enabled',
+            ['botKnockOrDraw']  = 'enabled',
+            ['botDiscard']      = 'enabled',
+            ['cashout']         = 'hidden',
+        },
     })
     o.botRoundsWonLabel = Label.new({
-        backColor = 'Black',
+        -- backColor = 'Black',
         foreColor = 'Ivory',
         state = 'enabled',
+        statemap = {
+            ['setup']           = 'enabled',
+            ['recall']          = 'hidden',
+            ['gameover']        = 'enabled',
+            ['apeKnockOrDraw']  = 'enabled',
+            ['apeDiscard']      = 'enabled',
+            ['botKnockOrDraw']  = 'enabled',
+            ['botDiscard']      = 'enabled',
+            ['cashout']         = 'hidden',
+        },
     })
     o.apeRoundsWonLabel = Label.new({
-        backColor = 'Black',
+        -- backColor = 'Black',
         foreColor = 'Ivory',
         state = 'enabled',
+        statemap = {
+            ['setup']           = 'enabled',
+            ['recall']          = 'hidden',
+            ['gameover']        = 'enabled',
+            ['apeKnockOrDraw']  = 'enabled',
+            ['apeDiscard']      = 'enabled',
+            ['botKnockOrDraw']  = 'enabled',
+            ['botDiscard']      = 'enabled',
+            ['cashout']         = 'hidden',
+        },
     })
 
     o.botHandLabels = {}
@@ -188,14 +231,12 @@ function Baize.new(rounds)
     for _ = 1, 5 do
         table.insert(o.botHandLabels,
             Label.new({
-                widthScale = 2,
-                align = 'center',
                 foreColor = 'Gold',
                 -- backColor = 'Black',
                 state = 'enabled',
                 statemap = {
                     ['setup']           = 'hidden',
-                    ['recall']          = 'hidden',
+                    ['recall']          = 'enabled',
                     ['gameover']        = 'hidden',
                     ['apeKnockOrDraw']  = 'hidden',
                     ['apeDiscard']      = 'hidden',
@@ -206,22 +247,18 @@ function Baize.new(rounds)
             }))
         table.insert(o.apeHandLabels,
             Label.new({
-                widthScale = 2,
-                align = 'center',
                 foreColor = 'Gold',
                 -- backColor = 'Black',
                 state = 'enabled'
             }))
     end
     o.botHandTotalLabel = Label.new({
-        widthScale = 2,
-        align = 'center',
         foreColor = 'Ivory',
         -- backColor = 'Black',
         state = 'enabled',
             statemap = {
                 ['setup']           = 'hidden',
-                ['recall']          = 'hidden',
+                ['recall']          = 'enabled',
                 ['gameover']        = 'hidden',
                 ['apeKnockOrDraw']  = 'hidden',
                 ['apeDiscard']      = 'hidden',
@@ -231,8 +268,6 @@ function Baize.new(rounds)
             }
     })
     o.apeHandTotalLabel = Label.new({
-        widthScale = 2,
-        align = 'center',
         foreColor = 'Ivory',
         -- backColor = 'Black',
         state = 'enabled',
@@ -248,7 +283,7 @@ function Baize.new(rounds)
     for _, l in ipairs(o.apeHandLabels) do
         table.insert(o.allLabels, l)
     end
-    o.rightLabels = {
+    o.roundLabels = {
         o.roundLabel, o.botRoundsWonLabel, o.apeRoundsWonLabel,
     }
 
@@ -277,6 +312,45 @@ end
 function Baize:unload()
     -- print "baize unloaded"
     self.backgroundCanvas = nil
+end
+
+function Baize:undoPush()
+    self.undoStack[#self.undoStack+1] = {
+        botHand = self.botHand:copyCards(),
+        stock = self.stock:copyCards(),
+        discard = self.discard:copyCards(),
+        apeHand = self.apeHand:copyCards()
+    }
+end
+
+function Baize:undoPop()
+    if #self.undoStack < 2 then
+        log.warn('attempt to pop undo stack when length is', #self.undoStack)
+        return
+    end
+    if self.jinn.state ~= 'apeKnockOrDraw' then
+        log.warn('cannot undo in state', self.jinn.state)
+        return
+    end
+
+    -- remove top stack item
+    table.remove(self.undoStack)
+
+    -- replace piles with top item (popping it)
+    ---@type PileState
+    local ps = table.remove(self.undoStack)
+    self.botHand:replaceCards(ps.botHand)
+    self.stock:replaceCards(ps.stock)
+    self.discard:replaceCards(ps.discard)
+    self.apeHand:replaceCards(ps.apeHand)
+    
+    self.jinn:botHandChanged()
+    self.stock:fan()
+    self.discard:fan()
+    self.jinn:apeHandChanged()
+
+    -- push new top item
+    self:undoPush()
 end
 
 function Baize:recall()
@@ -581,6 +655,8 @@ function Baize:keyPressed(key)
         Flash.new('Message Two')
         Flash.new('Message Three')
         Flash.new('Message Four')
+    elseif key == 'u' then
+        self:undoPop()
     end
 end
 
@@ -590,54 +666,57 @@ function Baize:resize(w, h)
     -- log.info("Baize resized to: " .. w .. "x" .. h)
     self.backgroundCanvas = nil	-- regenerate this at next draw()
 
-    local r = {x=0, y=0, width=w, height=h} -- rectangle to position everything within
+    local rl = {x=0, y=0, width=_G.SETTINGS.labelWidth, height=h}
+    local rc = {x=_G.SETTINGS.labelWidth, y=0, width=w-_G.SETTINGS.labelWidth, height=h}
     -- consider using love.window.getSafeArea()
 
     -- cardWidth has been resized by _G.SETTINGS.resize(w, h) in main.lua
-    _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
+    _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 6)
 
     for _, p in ipairs(self.allPiles) do
         p:resize(w, h)
-        p:layout(r)
+        p:layout(rc)
         p:fan()
     end
 
-    -- center the buttons on a vertical line 3/4 of a card width from the right margin of rectangle
-    local x = r.x + r.width - _G.SETTINGS.cardWidth * 0.75
+    local x, y
 
-    -- knock, cashout buttons sit on top of each other at bottom of the screen/rectangle
+    -- center the buttons on a vertical line 3/4 of a card width from the right margin of rectangle
+    -- knock, cashout buttons sit on top of each other
+    x = rc.x + rc.width - _G.SETTINGS.cardWidth * 0.75
+
+    self.undoButton:resize(w, h)
+    self.undoButton:setPosition(x, rc.y + self.undoButton.radius * 2)
+
+    y = rc.height / 2
     for _, b in ipairs({self.knockButton, self.cashoutButton}) do
         b:resize(w, h)	-- recalc radius
-        local gap = b.radius / 2
-        b:setPosition(
-            x,
-            r.y + r.height - b.radius - gap
-        )
+        b:setPosition(x, y)
     end
 
     for _, l in ipairs(self.allLabels) do
         l:resize(w, h)
     end
 
-    local y = r.y
-    for _, l in ipairs(self.rightLabels) do
-        l:setPosition(r.width - l.width, y)
+    y = self.botHand.y
+    for _, l in ipairs(self.roundLabels) do
+        l:setPosition(rl.x, y)
         y = y + l.height
     end
 
-    y = self.botHand.y - self.botHandTotalLabel.height
-    self.botHandTotalLabel:setPosition(r.x, y)
+    y = self.botHand.y
+    self.botHandTotalLabel:setPosition(rl.x, y)
     for _, l in ipairs(self.botHandLabels) do
         y = y + l.height
-        l:setPosition(r.x, y)
+        l:setPosition(rl.x, y)
     end
 
     -- gives enough space to show 4 of the 5 possible ape hand labels
     y = self.apeHand.y - self.apeHandTotalLabel.height
-    self.apeHandTotalLabel:setPosition(r.x, y)
+    self.apeHandTotalLabel:setPosition(rl.x, y)
     for _, l in ipairs(self.apeHandLabels) do
         y = y + l.height
-        l:setPosition(r.x, y)
+        l:setPosition(rl.x, y)
     end
 
 end
@@ -731,8 +810,14 @@ function Baize:draw()
         p:drawBling()
     end
 
-    -- util.setColor('Black', 0.6)
-    -- util.printCentered(self.jinn.state, 0, 0, love.graphics.getWidth(), love.graphics.getHeight()/2)
+    do
+        util.setColor('Ivory', 0.5)
+        local font = love.graphics.getFont()
+        local w = love.graphics.getWidth()
+        local tw = font:getWidth(self.jinn.state)
+        local th = font:getHeight()
+        love.graphics.print(self.jinn.state, w/2 - tw/2, 0)
+    end
 end
 
 return Baize

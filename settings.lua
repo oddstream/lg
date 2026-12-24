@@ -8,8 +8,8 @@ _G.SETTINGS = {
     cardRatioPortrait = DefaultRatio,
     cardHeight = 200,
     cardWidth = 200 / DefaultRatio,
-    cardRoundness = 200 / 10,
-    cardRadius = 200 / DefaultRatio / 10,
+    cardRoundness = 200 / 16,
+    cardRadius = 200 / DefaultRatio / 16,
 
     -- aniSpeed needs to be less than baize.update.elapsed (1.0)
     aniSpeed = 0.9,
@@ -30,9 +30,13 @@ _G.SETTINGS = {
 _G.SETTINGS.resize = function(ww, wh)
     -- everything scales around the window size
     -- first the card height, which gives card width according to a ratio
-    _G.SETTINGS.cardHeight = wh / 6
+    _G.SETTINGS.cardHeight = wh / 5
     _G.SETTINGS.cardWidth = _G.SETTINGS.cardHeight / _G.SETTINGS.cardRatioPortrait
-    _G.SETTINGS.cardRoundness = _G.SETTINGS.cardWidth / 12	-- make constant bigger to get rounder card corners
+    _G.SETTINGS.cardRoundness = _G.SETTINGS.cardWidth / 16	-- make constant bigger to get rounder card corners
     _G.SETTINGS.cardRadius = _G.SETTINGS.cardWidth / _G.SETTINGS.cardRatioPortrait / _G.SETTINGS.cardRoundness
+
+    _G.SETTINGS.labelHeight = _G.SETTINGS.cardHeight / 3
+    _G.SETTINGS.labelWidth = _G.SETTINGS.cardWidth * 3
+
     _G.cardFaceTextures, _G.cardBackTexture, _G.cardShadowTexture = cardTextureFactory()
 end

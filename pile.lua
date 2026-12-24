@@ -25,6 +25,8 @@ local Card = require 'card'
 ---@field removeCard function(c:Card)
 ---@field cardDragged function(c:Card)
 ---@field insertCard function(c:Card)
+---@field copyCards function():Card[]
+---@field replaceCards function(Card[])
 ---@field fan function
 ---@field indexOf function(c:Card):integer|nil
 ---@field repositionCards function
@@ -154,6 +156,24 @@ function Pile:insertCard(c)
     -- default behaviour, push, good for stock and discard piles
     -- can be overriden by subclasses
     self:push(c)
+end
+
+---@return Card[]
+function Pile:copyCards()
+    local arr = {}
+    for _, c in ipairs(self.cards) do
+        arr[#arr+1] = c
+    end
+    return arr
+end
+
+---@param arr Card[]
+function Pile:replaceCards(arr)
+    -- can't simply replace one arry of cards with another because of flips and such
+    self.cards = {}
+    for _, c in ipairs(arr) do
+        self:push(c)
+    end
 end
 
 function Pile:fan()
