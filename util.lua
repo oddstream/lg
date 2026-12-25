@@ -247,4 +247,18 @@ function Util.createTextTexture(text, font, foreColor, backColor)
     return canvas
 end
 
+function Util.formatThousands(n)
+    local s = string.format("%.0f", n)
+
+    while true do
+        local updated, count = s:gsub("^(%-?%d+)(%d%d%d)", "%1,%2")
+        s = updated
+        if count == 0 then
+            break
+        end
+    end
+
+    return s
+end
+
 return Util

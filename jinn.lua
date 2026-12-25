@@ -27,6 +27,8 @@ local util = require 'util'
 ---@field apeTotalScore integer
 ---@field botScoreThisRound integer
 ---@field apeScoreThisRound integer
+---@field botDiscardBonus integer
+---@field apeDiscardBonus integer
 ---@field new function
 ---@field setState function
 ---@field handChanged function
@@ -138,7 +140,11 @@ function Jinn:botHandChanged()
     for i = 1, 5 do
         self.baize.botHandLabels[i].text = self.baize.botHand.strs[i] or ''
     end
-    self.baize.botHandTotalLabel.text = string.format('Total %d', self.baize.botHand.meldScore)
+    -- self.baize.botHandTotalLabel.text = string.format('Total %d', self.baize.botHand.meldScore)
+    self.baize.botHandTotalLabel.text = string.format('Total %d x %d = %s',
+        self.baize.botHand.meldScore,
+        self.botDiscardBonus,
+        util.formatThousands(self.baize.botHand.meldScore * self.botDiscardBonus))
     -- log.info('bot hand score', self.baize.botHand.meldScore, 'deadwood', self.baize.botHand.deadwood)
 end
 
@@ -149,7 +155,11 @@ function Jinn:apeHandChanged()
     for i = 1, 5 do
         self.baize.apeHandLabels[i].text = self.baize.apeHand.strs[i] or ''
     end
-    self.baize.apeHandTotalLabel.text = string.format('Total %d', self.baize.apeHand.meldScore)
+    -- self.baize.apeHandTotalLabel.text = string.format('Total %d', self.baize.apeHand.meldScore)
+    self.baize.apeHandTotalLabel.text = string.format('Total %d x %d = %s',
+        self.baize.apeHand.meldScore,
+        self.apeDiscardBonus,
+        util.formatThousands(self.baize.apeHand.meldScore * self.apeDiscardBonus))
     -- log.info('ape hand meld score', self.baize.apeHand.meldScore, 'deadwood', self.baize.apeHand.deadwood)
 end
 
@@ -185,6 +195,7 @@ function Jinn:notifyCardMove(card, from, to)
         and from == self.baize.apeHand
         and to == self.baize.discard
     then
+        self.apeDiscardBonus = self.apeDiscardBonus + card.score
         self:apeHandChanged()
         self:setState 'botKnockOrDraw'
     end
@@ -215,8 +226,8 @@ end
 function Jinn:cashout()
     -- ape has pressed the cashout button
 
-    self.botScoreThisRound = self.baize.botHand.meldScore
-    self.apeScoreThisRound = self.baize.apeHand.meldScore
+    self.botScoreThisRound = self.baize.botHand.meldScore * self.botDiscardBonus
+    self.apeScoreThisRound = self.baize.apeHand.meldScore * self.apeDiscardBonus
 
     if self.botScoreThisRound > self.apeScoreThisRound then
         Flash.new(string.format('Bot wins round'))
@@ -259,6 +270,9 @@ function Jinn:action()
         self.botScoreThisRound = 0
         self.apeScoreThisRound = 0
 
+        self.botDiscardBonus = 0
+        self.apeDiscardBonus = 0
+
         self.baize:deal()
         self:botHandChanged()
         self:apeHandChanged()
@@ -283,8 +297,8 @@ function Jinn:action()
 
     elseif self.state == 'gameover' then
         util.play('complete')
-        log.info('bot total score', self.botTotalScore, 'average', self.botTotalScore / self.rounds)
-        log.info('ape total score', self.apeTotalScore, 'average', self.apeTotalScore / self.rounds)
+        -- log.info('bot total score', self.botTotalScore, 'average', self.botTotalScore / self.rounds)
+        -- log.info('ape total score', self.apeTotalScore, 'average', self.apeTotalScore / self.rounds)
         Flash.new('Game over')
         TransitionToScene(Gameover.new(self.botRoundsWon, self.apeRoundsWon))
 
@@ -435,6 +449,7 @@ function Jinn:action()
         local c = hand:removeByIndex(discardIndex)
         -- log.info('bot discards', util.card(c), 'meld', c.meld)
         self.baize.discard:push(c)
+        self.botDiscardBonus = self.botDiscardBonus + c.score
         self:botHandChanged()
         self:setState 'apeKnockOrDraw'
 

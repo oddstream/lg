@@ -40,11 +40,13 @@ A single 'High Card' is not scored, because the deadwood is made of single cards
 
 This system generates scores much larger than those in gin rummy, diminishing the effect of deadwood cards, which is partly why this game currently disregards them. I don't see that tactical play would be affected by subtracting deadwood from the hand scores.
 
-Playing tips - in general, don't knock if your hand's score is below 1000, and knock if it's above 2000. You would normally discard a deadwood card, but sometimes you do better by discarding a low-ranking card from the formed poker hands. You don't *have* to knock if you get a gin hand (*i.e.* a hand with no deadwood). Watch the way the bot draws and discards cards to get a feel for it's hand.
+On it's own, the game has a dominant-strategy bug: because rank-ordering is monotonic (high always beats low) and the win/scoring condition rewards high cards without a matching cost, players collapse into a single "hoard high, dump low" tactic. To thwart this, score of each discarded card is added up, and multiplied with the poker hand score. This rewards discarding higher ranked cards.
+
+Playing tips - in general, don't knock if your hand's score is below 1000, and knock if it's above 2000. You would normally discard deadwood cards, but you can do better by discarding a low-ranking card from the formed poker hands. You don't *have* to knock if you get a gin hand (*i.e.* a hand with no deadwood). Watch the way the bot draws and discards cards to get a feel for it's hand.
 
 ## How to run
 
-On Linux, Windows and Mac, [download the latest version of LÖVE from the LÖVE website, and install it.](http://love2d.org/#download). Follow the [getting started](instructions).
+On Linux, Windows and Mac, [download the latest version of LÖVE from the LÖVE website, and install it.](http://love2d.org/#download). Follow the getting started instructions.
 
 Then, download the `lgrp.love` file from this repo, save it to a suitable folder and run `love lgrp.love` from your shell.
 
