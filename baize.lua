@@ -180,7 +180,7 @@ function Baize.new(rounds)
     })
     table.insert(o.buttons, o.cashoutButton)
 
-    o.roundLabel =  Label.new({
+    o.roundLabel = Label.new({
         -- backColor = 'Black',
         foreColor = 'Ivory',
         state = 'enabled',
@@ -231,6 +231,7 @@ function Baize.new(rounds)
     for _ = 1, 5 do
         table.insert(o.botHandLabels,
             Label.new({
+                font = _G.UI_FONT_SMALL,
                 foreColor = 'Gold',
                 -- backColor = 'Black',
                 state = 'enabled',
@@ -247,6 +248,7 @@ function Baize.new(rounds)
             }))
         table.insert(o.apeHandLabels,
             Label.new({
+                font = _G.UI_FONT_SMALL,
                 foreColor = 'Gold',
                 -- backColor = 'Black',
                 state = 'enabled'
@@ -669,9 +671,6 @@ function Baize:resize(w, h)
     local rl = {x=0, y=0, width=_G.SETTINGS.labelWidth, height=h}
     local rc = {x=_G.SETTINGS.labelWidth, y=0, width=w-_G.SETTINGS.labelWidth, height=h}
     -- consider using love.window.getSafeArea()
-
-    -- cardWidth has been resized by _G.SETTINGS.resize(w, h) in main.lua
-    _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 6)
 
     for _, p in ipairs(self.allPiles) do
         p:resize(w, h)

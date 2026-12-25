@@ -5,13 +5,10 @@ local log = require 'log'
 local util = require 'util'
 
 ---@class Button : Widget
----@field text? string
 ---@field icon? string 'assets/icons/' .. Button.icon .. '.png'
 ---@field img? love.Image
 ---@field radius number
 ---@field radiusFactor number
----@field foreColor string
----@field backColor? string
 
 local Button = {}
 Button.__index = Button
@@ -33,7 +30,7 @@ function Button.new(o)
             -- o.imgHeight = imageData:getHeight()
             -- log.trace('loaded', fname, o.imgWidth, o.imgHeight)
         end
-	end
+    end
 
     return setmetatable(o, Button)
 end
@@ -85,7 +82,7 @@ function Button:draw()
         local imgWidth, imgHeight = self.img:getWidth(), self.img:getHeight()
         love.graphics.draw(self.img, self.x - imgWidth/2, self.y - imgHeight/2)
     elseif self.text then
-        love.graphics.setFont(_G.UI_FONT)
+        love.graphics.setFont(self.font)
 
         local foreColor
         if util.isColor(self.foreColor) then
@@ -95,7 +92,7 @@ function Button:draw()
         end
         util.setColor(foreColor)
         -- center the text in the circle
-        local textY = y - _G.UI_FONT:getHeight() / 2
+        local textY = y - self.font:getHeight() / 2
         love.graphics.printf(self.text, x - self.radius, textY, self.radius * 2, 'center')
     end
 

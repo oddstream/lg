@@ -19,24 +19,22 @@ function Menu.new()
     o.backgroundCanvas = nil
 
     o.buttons = {}
-    for _, i in ipairs({3,5,7,11,21}) do
-        table.insert(o.buttons,
-            Button.new({
+    table.insert(o.buttons,
+        Button.new({
             state = 'enabled',
-            text = tostring(i),
-            radiusFactor = 3,
+            text = 'Play',
+            radiusFactor = 2,
             backColor = 'CornflowerBlue',
             foreColor = 'Ivory',
-            fn = function() TransitionToScene(Baize.new(i)) end
+            fn = function() TransitionToScene(Baize.new(11)) end
         })
-        )
-    end
+    )
 
     table.insert(o.buttons,
         Button.new({
             state = 'enabled',
             text = 'Quit',
-            radiusFactor = 3,
+            radiusFactor = 2,
             backColor = 'CornflowerBlue',
             foreColor = 'Ivory',
             fn = function() love.event.quit(0) end,
@@ -108,12 +106,11 @@ end
 ---@param h number
 function Menu:resize(w, h)
     self.backgroundCanvas = nil
-    _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
-    local y = h / 3
+    local y = h / 2
     for _, b in ipairs(self.buttons) do
         b:resize(w, h)
         b:setPosition(w / 2, y)
-        y = y + (b.radius * 2) + (b.radius / 2)
+        y = y + (b.radius * 2) + (b.radius)
     end
 
 end
@@ -123,26 +120,27 @@ function Menu:draw()
     if self.backgroundCanvas == nil then
         self.backgroundCanvas = util.createGradientCanvas(_G.COLORS.DarkGreen)
     end
+    love.graphics.setColor(1,1,1,1)
     love.graphics.draw(self.backgroundCanvas, 0, 0)
 
     local ww, wh, _ = love.window.getMode()
     util.setColor('Ivory')
-    love.graphics.setFont(_G.UI_FONT)
-    util.printCentered('LÕVE Gin Rummy + Poker', 0, 0, ww, wh/3)
+    love.graphics.setFont(_G.UI_FONT_LARGE)
+    util.printCentered('Gin Rummy Poker', 0, 0, ww, wh/3)
 
     for _, b in ipairs(self.buttons) do
         b:draw()
     end
 
-    do
-        local w, h = love.graphics.getDimensions()
-        local sx, sy, sw, sh = love.window.getSafeArea()
-        love.graphics.rectangle('line', sx, sy, sw, sh)
-        love.graphics.print(string.format('getMode %d %d', ww, wh), 100, 100)
-        love.graphics.print(string.format('getDimensions %d %d', w, h), 100, 200)
-        love.graphics.print(string.format('getSafeArea %d %d %d %d', sx, sy, sw, sh), 100, 300)
-        love.graphics.print(string.format('getDPIScale %d', love.window.getDPIScale()), 100, 400)
-    end
+    -- do
+    --     local w, h = love.graphics.getDimensions()
+    --     local sx, sy, sw, sh = love.window.getSafeArea()
+    --     love.graphics.rectangle('line', sx, sy, sw, sh)
+    --     love.graphics.print(string.format('getMode %d %d', ww, wh), 100, 100)
+    --     love.graphics.print(string.format('getDimensions %d %d', w, h), 100, 200)
+    --     love.graphics.print(string.format('getSafeArea %d %d %d %d', sx, sy, sw, sh), 100, 300)
+    --     love.graphics.print(string.format('getDPIScale %d', love.window.getDPIScale()), 100, 400)
+    -- end
 
 end
 

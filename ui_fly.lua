@@ -14,9 +14,6 @@ local util = require 'util'
 ---@field update function
 ---@field draw function
 
----@type love.Font|nil
-local font = nil
-
 ---@type Fly[]
 local list = {}
 
@@ -47,13 +44,10 @@ function Fly.new(src, dst, text, fn)
         startTime = love.timer.getTime(),
         fn = fn
     }
-    if font == nil then
-        font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 3)
-    end
     local tw, th = _G.UI_FONT:getWidth(text), _G.UI_FONT:getHeight()
     o.pos = { x = src.x + src.width / 2 - tw/2, y = src.y + src.height / 2 - th/2}
     o.dst = { x = dst.x + dst.width / 2 - tw/2, y = dst.y + dst.height / 2 - th/2}
-    o.texture = util.createTextTexture(text, font, dst.foreColor, '')
+    o.texture = util.createTextTexture(text, _G.UI_FONT, dst.foreColor, '')
     table.insert(list, setmetatable(o, Fly))
 end
 

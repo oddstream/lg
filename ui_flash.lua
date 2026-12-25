@@ -15,37 +15,31 @@ local util = require 'util'
 ---@field update function
 ---@field draw function
 
----@type love.Font | nil
-local font = nil
-
 ---@type Flash[]
-local list = {}-- a queue of flashes; oldest to the left
+local list = {}
 
 local Flash = {}
 Flash.__index = Flash
 
 ---@param text string
-function Flash.new(text)
+---@param duration? number
+function Flash.new(text, duration)
 
-    -- if we are already displaying this message, reset duration and quit
-    for _, t in ipairs(list) do
-        if t.text == text then
-            t.duration = 3 + #list
-            table.sort(list, function(a, b) return a.duration < b.duration end)
+    for _, fm in ipairs(list) do
+        if fm.text == text then
+            fm.duration = duration or 2
+            fm.elapsed = 0
             return
         end
     end
 
     local o = {
         text = text,
-        duration = 3 + #list,
+        duration = duration or 2,
         elapsed = 0,
     }
-    if font == nil then
-        font = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 1.5)
-    end
-    o.texture = util.createTextTexture(o.text, font, 'Gold', '')
-    table.insert(list, 1, setmetatable(o, Flash))
+    o.texture = util.createTextTexture(o.text, _G.UI_FONT_LARGE, 'Gold', '')
+    table.insert(list, setmetatable(o, Flash))  -- add to end of message queue
 end
 
 function Flash.flush()
@@ -55,7 +49,6 @@ end
 ---@param w number
 ---@param h number
 function Flash.resize(w, h)
-    font = nil
 end
 
 ---@param dt_seconds number
@@ -63,12 +56,10 @@ function Flash.update(dt_seconds)
     if not next(list) then
         return
     end
-    for _, t in ipairs(list) do
-        t.elapsed = t.elapsed + dt_seconds
-    end
-    -- remove the oldest (last in table) if it has expired
-    if list[#list].elapsed > list[#list].duration then
-        table.remove(list)
+    local fm = list[1]
+    fm.elapsed = fm.elapsed + dt_seconds
+    if fm.elapsed > fm.duration then
+        table.remove(list, 1)
     end
 end
 
@@ -78,18 +69,10 @@ function Flash.draw()
     end
     love.graphics.setColor(1,1,1,1)
     local w, h, _ = love.window.getMode()
-    local x, y-- nil on first iteration
-    for i = 1, #list do
-        local f = list[i]
-        local rw = f.texture:getWidth()
-        local rh = f.texture:getHeight()
-        if not y then
-            y = (h/2) - (rh/2)
-        end
-        x = (w/2) - (rw/2)
-        love.graphics.draw(f.texture, x, y)
-        y = y - rh
-    end
+    local fm = list[1]
+    local rw, rh = fm.texture:getWidth(), fm.texture:getHeight()
+    local x, y = (w/2) - (rw/2), (h/2) - (rh/2)
+    love.graphics.draw(fm.texture, x, y)
 end
 
 return Flash

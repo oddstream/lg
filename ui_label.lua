@@ -13,10 +13,6 @@ setmetatable(Label, {__index = Widget})
 function Label.new(o)
     o = Widget.new(o)
     -- width and height are from _G.SETTINGS
-    o.backColor = o.backColor or ''
-    o.foreColor = o.foreColor or 'CornflowerBlue'
-    o.state = o.state or 'enabled'
-    o.align = o.align or 'center'
     return setmetatable(o, Label)
 end
 
@@ -37,7 +33,7 @@ function Label:draw()
     end
 
     if self.text then
-        love.graphics.setFont(_G.UI_FONT)
+        love.graphics.setFont(self.font)
         util.setColor(self.foreColor)
         if self.align == 'left' then
             util.printLeft(self.text, self.x, self.y, self.width, self.height)

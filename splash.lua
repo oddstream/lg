@@ -48,6 +48,7 @@ function Splash:draw()
     if self.backgroundCanvas == nil then
         self.backgroundCanvas = util.createGradientCanvas(_G.COLORS.LoveLogoBlue)
     end
+    love.graphics.setColor(1,1,1,1)
     love.graphics.draw(self.backgroundCanvas, 0, 0)
 
     love.graphics.setColor(1, 1, 1, self.alpha)

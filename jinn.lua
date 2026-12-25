@@ -19,8 +19,8 @@ local util = require 'util'
 ---@field __tostring function
 ---@field baize table
 ---@field state 'setup'|'recall'|'apeKnockOrDraw'|'apeDiscard'|'botKnockOrDraw'|'botDiscard'|'cashout'|'gameover'
----@field rounds integer
 ---@field round integer
+---@field rounds integer
 ---@field botRoundsWon integer
 ---@field apeRoundsWon integer
 ---@field botTotalScore integer
@@ -52,8 +52,8 @@ function Jinn.new(baize, rounds)
     local o = {
         baize = baize,
         state = 'setup',
-        rounds = rounds,
         round = 0,	-- first setup bumps this to 1
+        rounds = rounds,
         botRoundsWon = 0,
         apeRoundsWon = 0,
         botTotalScore = 0,
@@ -245,7 +245,7 @@ function Jinn:cashout()
     self.botTotalScore = self.botTotalScore + self.botScoreThisRound
     self.apeTotalScore = self.apeTotalScore + self.apeScoreThisRound
 
-    if  self.round == self.rounds then
+    if self.round == self.rounds then
         self:setState 'gameover'
     else
         self:setState 'recall'
@@ -293,7 +293,6 @@ function Jinn:action()
 
         if self.baize.botHand.deadwood == 0 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
             -- cheat - keep playing if ape score > bot score
-            Flash.new('Bot has a gin hand')
             Flash.new('Bot knocks')
             self:knock()
         elseif self.baize.botHand.deadwood <= 10
@@ -440,9 +439,6 @@ function Jinn:action()
         self:setState 'apeKnockOrDraw'
 
     elseif self.state == 'apeKnockOrDraw' then
-        if self.baize.apeHand.deadwood == 0 then
-            Flash.new('Ape has a gin hand')
-        end
         -- waiting for ape, do nothing
         if not next(self.baize.stock.cards) then
             Flash.new('Stock empty')

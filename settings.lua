@@ -1,15 +1,18 @@
 -- settings
 
+local util = require 'util'
+
 local DefaultRatio = 1.444
 local BridgeRatio  = 1.561
 local PokerRatio   = 1.39
+local Ratio = DefaultRatio
 
 _G.SETTINGS = {
-    cardRatioPortrait = DefaultRatio,
+    cardRatioPortrait = Ratio,
     cardHeight = 200,
-    cardWidth = 200 / DefaultRatio,
+    cardWidth = 200 / Ratio,
     cardRoundness = 200 / 16,
-    cardRadius = 200 / DefaultRatio / 16,
+    cardRadius = 200 / Ratio / 16,
 
     -- aniSpeed needs to be less than baize.update.elapsed (1.0)
     aniSpeed = 0.9,
@@ -39,4 +42,8 @@ _G.SETTINGS.resize = function(ww, wh)
     _G.SETTINGS.labelWidth = _G.SETTINGS.cardWidth * 3
 
     _G.cardFaceTextures, _G.cardBackTexture, _G.cardShadowTexture = cardTextureFactory()
+
+    _G.UI_FONT_SMALL = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 8)
+    _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 6)
+    _G.UI_FONT_LARGE = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardHeight / 2)
 end

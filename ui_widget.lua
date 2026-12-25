@@ -16,6 +16,7 @@ local util = require 'util'
 ---@field backColor? string
 ---@field statemap? table
 ---@field align? string 'left'|'center'|'right'
+---@field font love.Font
 ---@field getPosition function
 ---@field setPosition function
 ---@field getRect function
@@ -33,6 +34,11 @@ Widget.__index = Widget
 function Widget.new(o)
     o.x = o.x or 0
     o.y = o.y or 0
+    o.font = o.font or _G.UI_FONT   assert(o.font)
+    o.backColor = o.backColor or ''
+    o.foreColor = o.foreColor or 'CornflowerBlue'
+    o.state = o.state or 'enabled'
+    o.align = o.align or 'center'
     return setmetatable(o, Widget)
 end
 

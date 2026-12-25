@@ -112,7 +112,6 @@ end
 ---@param h number
 function Gameover:resize(w, h)
     self.backgroundCanvas = nil
-    _G.UI_FONT = love.graphics.newFont(_G.UI_FONT_NAME, _G.SETTINGS.cardWidth / 4)
     local y = h / 4
     for _, l in ipairs(self.labels) do
         l:resize(w, h)
@@ -131,6 +130,7 @@ function Gameover:draw()
     if self.backgroundCanvas == nil then
         self.backgroundCanvas = util.createGradientCanvas(_G.COLORS.DarkGreen)
     end
+    love.graphics.setColor(1,1,1,1)
     love.graphics.draw(self.backgroundCanvas, 0, 0)
 
     for _, l in ipairs(self.labels) do

@@ -64,7 +64,11 @@ _G.SUIT_FONT_NAME = 'assets/fonts/DejaVuSans.ttf'
 _G.UI_FONT_NAME = 'assets/fonts/Acme-Regular.ttf'
 
 ---@type love.Font | nil
+_G.UI_FONT_SMALL = nil
+---@type love.Font | nil
 _G.UI_FONT = nil
+---@type love.Font | nil
+_G.UI_FONT_LARGE = nil
 
 ---@type table
 _G.LGRP_SOUNDS = {
@@ -83,6 +87,8 @@ _G.LGRP_SOUNDS = {
     fail = love.audio.newSource('assets/sounds/237422__plasterbrain__hover-1.ogg', 'static'),
     click = love.audio.newSource('assets/sounds/mouse_button_click.mp3', 'static'),
 }
+
+love.audio.setVolume(0.5)
 
 if not _G.table.contains then
     function _G.table.contains(tab, val)
