@@ -132,15 +132,15 @@ function Menu:draw()
         b:draw()
     end
 
-    -- do
-    --     local w, h = love.graphics.getDimensions()
-    --     local sx, sy, sw, sh = love.window.getSafeArea()
-    --     love.graphics.rectangle('line', sx, sy, sw, sh)
-    --     love.graphics.print(string.format('getMode %d %d', ww, wh), 100, 100)
-    --     love.graphics.print(string.format('getDimensions %d %d', w, h), 100, 200)
-    --     love.graphics.print(string.format('getSafeArea %d %d %d %d', sx, sy, sw, sh), 100, 300)
-    --     love.graphics.print(string.format('getDPIScale %d', love.window.getDPIScale()), 100, 400)
-    -- end
+    if _G.DEBUGGING then
+        local w, h = love.graphics.getDimensions()
+        local sx, sy, sw, sh = love.window.getSafeArea()
+        love.graphics.rectangle('line', sx, sy, sw, sh)
+        love.graphics.print(string.format('getMode %d %d', ww, wh), 100, 100)
+        love.graphics.print(string.format('getDimensions %d %d', w, h), 100, 200)
+        love.graphics.print(string.format('getSafeArea %d %d %d %d', sx, sy, sw, sh), 100, 300)
+        love.graphics.print(string.format('getDPIScale %d', love.window.getDPIScale()), 100, 400)
+    end
 
 end
 

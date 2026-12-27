@@ -3,7 +3,7 @@
 local Widget = require 'ui_widget'
 local util = require 'util'
 
----@class Label : Widget
+---@class Label (exact) : Widget
 
 local Label = {}
 Label.__index = Label
@@ -12,7 +12,6 @@ setmetatable(Label, {__index = Widget})
 ---@param o table
 function Label.new(o)
     o = Widget.new(o)
-    -- width and height are from _G.SETTINGS
     return setmetatable(o, Label)
 end
 
@@ -40,7 +39,6 @@ function Label:draw()
         else
             util.printCentered(self.text, self.x, self.y, self.width, self.height)
         end
-        love.graphics.setColor(1, 1, 1, 1)
     end
 
 end

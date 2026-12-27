@@ -33,6 +33,8 @@ end
 
 ---@param packs integer
 function Stock:fill(packs)
+    local index, bitMask
+
     for pack = 1, packs do
         for ord = 2, 14 do
             for _, suit in ipairs(_G.ALLSUITS) do

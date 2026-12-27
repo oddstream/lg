@@ -45,10 +45,10 @@ function Hand.new(type)
     ---@class (exact) Hand: Pile
     local o = Pile.new()
     o.type = type
-    if type == 'bot' then   -- TODO kludge
-        o.flipFunc = Card.flipDown
-    else
+    if type == 'ape' or _G.DEBUGGING then
         o.flipFunc = Card.flipUp
+    else
+        o.flipFunc = Card.flipDown
     end
     o.size = 10 -- same as GR, enough for two five-card hands
     o.fanFactor = 0.75
@@ -69,22 +69,20 @@ end
 function Hand:cardDragged(c)
     assert(Card.isCard(c))
 
-    local function isSorted()
-        for i = 2, #self.cards do
-            if self.cards[i].x < self.cards[i - 1].x then
-                return false
-            end
-        end
-        return true
-    end
+    -- local function isSorted()
+    --     for i = 2, #self.cards do
+    --         if self.cards[i].x < self.cards[i - 1].x then
+    --             return false
+    --         end
+    --     end
+    --     return true
+    -- end
 
     -- we can remove c from this table because we
     -- only need it's x position, not it's index
-    assert(isSorted(), 'card not x-sorted more than once under mysterious circumstances (pre)')
     local idx = self:indexOf(c)
     assert(idx)
     table.remove(self.cards, idx)
-    assert(isSorted(), 'card not x-sorted more than once under mysterious circumstances (post)')
 
     -- reinsert c after cards with a smaller value for x
     -- classic 'insert into sorted list' problem
@@ -96,8 +94,7 @@ function Hand:cardDragged(c)
     table.insert(self.cards, i, c)
     c.owner = self
     c.meld = 0
-    -- TODO need a Jinn:apeHandChanged
-    self:fan()
+    -- Jinn:apeHandChanged called by Baize
 end
 
 --- override default Pile behaviour to remove specific card from Hand
@@ -128,10 +125,9 @@ end
 ---@return number
 function Hand:getWidth()
     -- if self.cards == nil or #self.cards == 0 then
-    -- 		return 0
+    --      return 0
     -- end
     -- Hand piles need space for .size + 1 cards
-    -- return (#self.cards - 1) * _G.SETTINGS.cardWidth * self.fanFactor + _G.SETTINGS.cardWidth
     return self.size * _G.SETTINGS.cardWidth * self.fanFactor + _G.SETTINGS.cardWidth
 end
 
@@ -145,13 +141,12 @@ function Hand:layout(r)
         return
     end
     self.x = r.x + (r.width / 2) - (self:getWidth() / 2)
-    local gap = _G.SETTINGS.cardWidth / 2	-- label height, see Label.resize()
+    local gap = _G.SETTINGS.cardWidth / 2
     if self.type == 'bot' then	-- TODO kludge ugly code smell
         self.y = r.y + gap
     else
         self.y = r.y + r.height - _G.SETTINGS.cardHeight - gap
     end
-    -- self:repositionCards()
     self:fan()
 end
 

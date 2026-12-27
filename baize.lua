@@ -8,6 +8,7 @@ local Button = require 'ui_button'
 local Label = require 'ui_label'
 local Flash = require 'ui_flash'
 local Fly = require 'ui_fly'
+local Cardshop = require 'cardshop'
 local Scene = require 'scene'
 local Pile = require 'pile'
 local Stock = require 'stock'
@@ -30,6 +31,10 @@ local jinn = require 'jinn'
 ---@field stock Card[]
 ---@field discard Card[]
 ---@field apeHand Card[]
+---@field botHandMeldScore integer
+---@field botDiscardBonus integer
+---@field apeHandMeldScore integer
+---@field apeDiscardBonus integer
 
 ---@class (exact) Baize
 ---@field __index Baize
@@ -46,6 +51,7 @@ local jinn = require 'jinn'
 ---@field undoButton Button
 ---@field knockButton Button
 ---@field cashoutButton Button
+---@field cardshopButton Button
 ---@field roundLabel Label
 ---@field botRoundsWonLabel Label
 ---@field apeRoundsWonLabel Label
@@ -179,6 +185,45 @@ function Baize.new(rounds)
         fn = function() o.jinn:cashout() end,
     })
     table.insert(o.buttons, o.cashoutButton)
+
+    o.cardshopButton = Button.new({
+        state = 'disabled',
+        text = 'Shop',
+        radiusFactor = 2,
+        backColor = 'CornflowerBlue',
+        foreColor = 'Ivory',
+        statemap = {
+            ['setup']           = 'hidden',
+            ['gameover']        = 'hidden',
+            ['apeKnockOrDraw']  = function()
+                -- only show cardshop button if ape can afford anything in it
+                if #o.discard.cards > 1 and o.jinn.apeDiscardBonus >= 11 then
+                    return 'enabled'
+                else
+                    return 'hidden'
+                end
+            end,
+            ['apeDiscard']      = 'hidden',
+            ['botKnockOrDraw']  = 'hidden',
+            ['botDiscard']      = 'hidden',
+            ['cashout']         = 'hidden',
+        },
+        fn = function()
+            TransitionToScene(Cardshop.new(o.discard,
+                ---@param c Card
+                function(c)
+                    log.info('card returned from shop is', tostring(c))
+                    local idx = o.discard:indexOf(c)
+                    o.discard:removeByIndex(idx)
+                    o.apeHand:push(c)
+                    o.jinn.apeDiscardBonus = o.jinn.apeDiscardBonus - c.score
+                    o.jinn:notifyCardMove(c, o.discard, o.apeHand)
+                    -- jinn setState 'apeDiscard' handled by notifyCardMove
+                end
+        ))
+        end,
+    })
+    table.insert(o.buttons, o.cardshopButton)
 
     o.roundLabel = Label.new({
         -- backColor = 'Black',
@@ -321,7 +366,11 @@ function Baize:undoPush()
         botHand = self.botHand:copyCards(),
         stock = self.stock:copyCards(),
         discard = self.discard:copyCards(),
-        apeHand = self.apeHand:copyCards()
+        apeHand = self.apeHand:copyCards(),
+        botHandMeldScore = self.botHand.meldScore,
+        botDiscardBonus = self.jinn.botDiscardBonus,
+        apeHandMeldScore = self.apeHand.meldScore,
+        apeDiscardBonus = self.jinn.apeDiscardBonus,
     }
 end
 
@@ -345,7 +394,12 @@ function Baize:undoPop()
     self.stock:replaceCards(ps.stock)
     self.discard:replaceCards(ps.discard)
     self.apeHand:replaceCards(ps.apeHand)
-    
+
+    self.botHand.meldScore = ps.botHandMeldScore
+    self.jinn.botDiscardBonus = ps.botDiscardBonus
+    self.apeHand.meldScore = ps.apeHandMeldScore
+    self.jinn.apeDiscardBonus = ps.apeDiscardBonus
+
     self.jinn:botHandChanged()
     self.stock:fan()
     self.discard:fan()
@@ -564,6 +618,7 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
                 if c.owner == dst then
                     c:stopDrag()
                     c.owner:cardDragged(c)
+                    self.jinn:apeHandChanged()
                 else -- dragging card to a different pile
                     if self.jinn:isAllowed(c, c.owner, dst) then
                         local from, to = c.owner, dst
@@ -693,6 +748,12 @@ function Baize:resize(w, h)
         b:setPosition(x, y)
     end
 
+    -- put the shop button to the right of the discard pile
+    x = self.discard.x + self.discard.width + self.discard.width
+    y = rc.height / 2
+    self.cardshopButton:resize(w, h)	-- recalc radius
+    self.cardshopButton:setPosition(x, y)
+
     for _, l in ipairs(self.allLabels) do
         l:resize(w, h)
     end
@@ -750,7 +811,7 @@ function Baize:update(dt_seconds)
         end
     end
 
-    Fly.update(dt_seconds)
+    -- Fly.update(dt_seconds)
     Flash.update(dt_seconds)
 end
 
@@ -801,7 +862,7 @@ function Baize:draw()
         l:draw()
     end
 
-    Fly.draw()
+    -- Fly.draw()
     Flash.draw()
 
     -- drawn all the cards, now draw some bling on top of them
@@ -809,7 +870,7 @@ function Baize:draw()
         p:drawBling()
     end
 
-    do
+    if _G.DEBUGGING then
         util.setColor('Ivory', 0.5)
         local font = love.graphics.getFont()
         local w = love.graphics.getWidth()

@@ -2,7 +2,7 @@
 
 local util = require 'util'
 
----@class Widget
+---@class Widget (exact)
 ---@field __index Widget
 ---@field new function
 ---@field state string 'enabled'|'disabled'|'hidden'|'pressed'

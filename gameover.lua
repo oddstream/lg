@@ -33,6 +33,7 @@ function Gameover.new(botRoundsWon, apeRoundsWon)
     o.gameoverLabel = Label.new({
         text = 'Game Over',
         foreColor = 'Ivory',
+        font = _G.UI_FONT_LARGE,
         state = 'enabled',
     })
     o.resultLabel = Label.new({
@@ -40,9 +41,9 @@ function Gameover.new(botRoundsWon, apeRoundsWon)
         state = 'enabled',
     })
     if apeRoundsWon > botRoundsWon then
-        o.resultLabel.text = string.format('Ape wins %d to %d', apeRoundsWon, botRoundsWon)
+        o.resultLabel.text = string.format('%s wins %d to %d', _G.APE_NAME, apeRoundsWon, botRoundsWon)
     elseif botRoundsWon > apeRoundsWon then
-        o.resultLabel.text = string.format('Bot wins %d to %d', botRoundsWon, apeRoundsWon)
+        o.resultLabel.text = string.format('%s wins %d to %d', _G.BOT_NAME, botRoundsWon, apeRoundsWon)
     else
         o.resultLabel.text = 'Draw'
     end

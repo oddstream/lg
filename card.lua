@@ -260,9 +260,6 @@ end
 function Card:wasDragged()
     if self.dragStart then
         return math.abs(self.x - self.dragStart.x) > 3.0 or math.abs(self.y - self.dragStart.y) > 3.0
-        -- if self.dragStart.x ~= self.x or self.dragStart.y ~= self.y then
-        -- 	return true
-        -- end
     end
     return false
 end
@@ -328,14 +325,10 @@ function Card:draw()
         return
     end
 
-    local x, y = self:getPosition()
-
     -- very important!: reset color before drawing to canvas to have colors properly displayed
     -- see discussion here: https://love2d.org/forums/viewtopic.php?f=4&p=211418#p211418
-    if self.meld == 6 then
-        love.graphics.setColor(0.9,1,0.9,1) -- TODO DarkGreen 0,100,0
-        -- 0/255, 100/255, 0/255 = 0, 0.39, 0
-        -- 1-0, 1-0.39, 1-0 = 1, 0.61, 1
+    if self.meld == 6 and not self.prone then
+        love.graphics.setColor(0.8,0.8,0.8,1)
     else
         love.graphics.setColor(1,1,1,1)
     end
@@ -357,6 +350,8 @@ function Card:draw()
         end
     end
     assert(img, 'no img for', self.textureId)
+
+    local x, y = self:getPosition()
 
     if self:flipping() then
         local cw = _G.SETTINGS.cardWidth

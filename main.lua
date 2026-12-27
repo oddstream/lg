@@ -1,10 +1,30 @@
 -- main.lua
 
+_G.DEBUGGING = false
+
+if love.system.getOS() == 'Android' then
+    -- we output all the interesting debugging information to the console
+    _G.DEBUGGING = false
+end
+
 -- Local Lua Debugger extension by Tom Blind
 -- search "lua love2d debugger in vscode"
 if arg[2] == "debug" then
-    require("lldebugger").start()
+    -- require("lldebugger").start()
+    _G.DEBUGGING = true
 end
+
+-- _G.BOT_NAME = love.system.getOS()
+_G.BOT_NAME = 'Roboto'
+
+if os.getenv('USER') then
+    _G.APE_NAME = os.getenv('USER')
+elseif os.getenv('USERNAME') then
+    _G.APE_NAME = os.getenv('USERNAME')
+else
+    _G.APE_NAME = 'Human'
+end
+_G.APE_NAME = _G.APE_NAME:gsub("^%l", string.upper)
 
 require 'settings'
 require 'cardfactory'

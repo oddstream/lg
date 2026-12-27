@@ -4,7 +4,7 @@ local Widget = require 'ui_widget'
 local log = require 'log'
 local util = require 'util'
 
----@class Button : Widget
+---@class Button (exact) : Widget
 ---@field icon? string 'assets/icons/' .. Button.icon .. '.png'
 ---@field img? love.Image
 ---@field radius number
@@ -16,22 +16,19 @@ setmetatable(Button, {__index = Widget})
 
 ---@param o table
 function Button.new(o)
-    ---@class Button
-    o = Widget.new(o)
     if o.icon then
         local fname = 'assets/icons/' .. o.icon .. '.png'
         local imageData = love.image.newImageData(fname)
         if not imageData then
-            log.error('could not load', fname)
+            log.error('cannot load', fname)
         else
             o.img = love.graphics.newImage(imageData)
-            assert(o.img)
-            -- o.imgWidth = imageData:getWidth()
-            -- o.imgHeight = imageData:getHeight()
-            -- log.trace('loaded', fname, o.imgWidth, o.imgHeight)
+            if not o.img then
+                log.error('cannot create newImage from', fname)
+            end
         end
     end
-
+    o = Widget.new(o)
     return setmetatable(o, Button)
 end
 
@@ -42,7 +39,6 @@ function Button:isPointOver(x, y)
     if self.state == 'disabled' or self.state == 'hidden' then return false end
     local d = util.distance(self.x, self.y, x, y)
     return d <= self.radius
-    -- return util.inRect(x, y, self:getRect())
 end
 
 ---@param w number
@@ -70,12 +66,17 @@ function Button:draw()
     end
 
     if self.state == 'enabled' then
-        love.graphics.setColor(0, 0, 0, 0.25)	-- shadow
+        love.graphics.setColor(0, 0, 0, 0.5)   -- shadow
         love.graphics.circle('fill', x + 4, y + 4, self.radius)
     end
 
     util.setColor(backColor)
     love.graphics.circle('fill', x, y, self.radius)
+
+    if self.state == 'pressed' then
+        love.graphics.setColor(0, 0, 0, 0.1)    -- shadow
+        love.graphics.circle('fill', x, y, self.radius)
+    end
 
     if self.img then
         util.setColor('White')
@@ -95,8 +96,6 @@ function Button:draw()
         local textY = y - self.font:getHeight() / 2
         love.graphics.printf(self.text, x - self.radius, textY, self.radius * 2, 'center')
     end
-
-    love.graphics.setColor(1, 1, 1, 1)
 end
 
 return Button

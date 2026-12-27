@@ -1,16 +1,20 @@
 # LÖVE Gin Rummy Poker
 
+*(aka nobody wants the twos)*
+
 ## What is this
 
 An experimental combination of [gin rummy](https://en.wikipedia.org/wiki/Gin_rummy) and [poker](https://en.wikipedia.org/wiki/Poker), with the mechanics of gin rummy, but scored by forming poker hands, not melds.
 
 ## How to play
 
-This is a two-player game, where the computer ('bot') plays against you, a human ('ape'). Bot and ape take turns to play.
+This is a two-player game, where the computer ('Roboto') plays against you, a human. Roboto and human take turns to play.
 
 Each game is divided into a number of rounds played with a regular pack of 52 cards, each round continuing until the pack is exhausted or one player 'knocks', after which the winner of that round is declared. You can only knock when the sum of the ordinals on the 'deadwood' cards is less than or equal to 10.
 
-Play consists of first choosing a stock or discard card to add to your hand, after which your hand is auto-sorted into the best poker hands. Then you discard a card from your hand. Then, the other player takes a turn. Ape and bot take turns to play first.
+Play consists of first choosing a stock or discard card to add to your hand, after which your hand is auto-sorted into the best poker hands. Then you discard a card from your hand. Then, the other player takes a turn. The bot and human take turns to play first.
+
+After a while, you get the chance to take back a card that has previously been discarded, at the cost of not getting a discard bonus for that card.
 
 Is it a game of skill? Yes, you can play badly/randomly and the bot will beat you, by a lot.
 
