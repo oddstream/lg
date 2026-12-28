@@ -10,6 +10,8 @@ local util = require 'util'
 ---@field ordinal string '2' ... 'A'
 ---@field score integer number 2 .. 10 .. 11
 ---@field textureId string created by string.format('%02u%s', ord, suit)
+---@field bit_lo integer
+---@field bit_hi integer
 ---@field x integer
 ---@field y integer
 ---@field prone boolean

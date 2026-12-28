@@ -1,5 +1,7 @@
 -- stock.lua
 
+local bit = require("bit")
+local band, bor, lshift = bit.band, bit.bor, bit.lshift
 local log = require 'log'
 
 local Pile = require 'pile'
@@ -33,7 +35,16 @@ end
 
 ---@param packs integer
 function Stock:fill(packs)
-    local index, bitMask
+
+    ---@param id integer
+    ---@return integer, integer
+    local function card_to_mask(id)
+        if id < 32 then
+            return lshift(1, id), 0
+        else
+            return 0, lshift(1, id - 32)
+        end
+    end
 
     for pack = 1, packs do
         for ord = 2, 14 do
@@ -48,11 +59,15 @@ function Stock:fill(packs)
                     x = self.x,
                     y = self.y})
                 assert(Card.isCard(c))
-                Pile.push(self, c)
                 -- card owner is assigned in Pile.push
+                Pile.push(self, c)
+                -- each card gets a unique bit set in a mask for use in Poker.meldomatic()
+                c.bit_lo, c.bit_hi = card_to_mask(#self.cards-1) -- 1,0 to 0,524288
             end
         end
     end
+    -- log.info(self.cards[1].bit_lo, ':', self.cards[1].bit_hi)
+    -- log.info(self.cards[#self.cards].bit_lo, ':', self.cards[#self.cards].bit_hi)
 end
 
 ---@return Card

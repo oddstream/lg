@@ -31,7 +31,6 @@ local util = require 'util'
 ---@field apeDiscardBonus integer
 ---@field new function
 ---@field setState function
----@field handChanged function
 ---@field botHandChanged function
 ---@field apeHandChanged function
 ---@field isAllowed function
@@ -74,10 +73,9 @@ function Jinn:setState(state)
     end
 end
 
---- this doesn't belong in Jinn
 ---@param cards Card[]
 ---@return integer, integer, string[]
-function Jinn:findMelds(cards)
+function Jinn:findMeldsFast(cards)
     -- all cards in the hand into deadwood (meld 6)
     for _, c in ipairs(cards) do
         c.meld = 6
@@ -101,6 +99,7 @@ function Jinn:findMelds(cards)
 
         -- find best poker hand in deadwood cards
         info = poker.findBestHand(arr)
+
         if info.handType == 'High Card' then break end
 
         meld = meld + 1
@@ -126,24 +125,59 @@ function Jinn:findMelds(cards)
     return meldScore, deadwood, strs
 end
 
---- this doesn't belong in Jinn, or Baize
-function Jinn:handChanged(hand)
-    hand.meldScore, hand.deadwood, hand.strs = self:findMelds(hand.cards)
-    hand:sort()
-    hand:fan()
+---@param cards Card[]
+---@return integer, integer, string[]
+function Jinn:findMeldsSlow(cards)
+    -- all cards in the hand into deadwood (meld 6)
+    for _, c in ipairs(cards) do
+        c.meld = 6
+    end
+
+    ---@type integer
+    local meld = 0
+    ---@type string[]
+    local strs = {}
+
+    local meldScore, infos = poker.meldomatic(cards)
+    for i = 1, #infos do
+        local info = infos[i]
+        meld = meld + 1
+        -- mark the cards in the poker hand
+        for _, c in ipairs(info.cards) do
+            c.meld = meld
+        end
+        strs[#strs+1] = string.format('%s %d x %d = %d',
+            info.handType,
+            info.scoreSum,
+            info.multiplier,
+            info.score)
+    end
+
+    -- sum the deadwood card scores
+    local deadwood = 0
+    for _, c in ipairs(cards) do
+        if c.meld == 6 then
+            deadwood = deadwood + c.score
+        end
+    end
+
+    return meldScore, deadwood, strs
 end
 
 --- this doesn't belong in Jinn, or Baize
 function Jinn:botHandChanged()
     util.play('move' .. tostring(math.random(1,4)))
-    self:handChanged(self.baize.botHand)
+    local hand = self.baize.botHand
+    hand.meldScore, hand.deadwood, hand.strs = self:findMeldsFast(hand.cards)
+    hand:sort()
+    hand:fan()
     for i = 1, 5 do
         self.baize.botHandLabels[i].text = self.baize.botHand.strs[i] or ''
     end
-    self.baize.botHandTotalLabel.text = string.format('Total %d x %d = %s',
-        self.baize.botHand.meldScore,
+    self.baize.botHandTotalLabel.text = string.format('Score %d x %d = %s',
+        hand.meldScore,
         self.botDiscardBonus,
-        util.formatThousands(self.baize.botHand.meldScore * self.botDiscardBonus))
+        util.formatThousands(hand.meldScore * self.botDiscardBonus))
     if _G.DEBUGGING then
         log.info(self.baize.botHandTotalLabel.text)
     end
@@ -152,14 +186,17 @@ end
 --- this doesn't belong in Jinn, or Baize
 function Jinn:apeHandChanged()
     util.play('move' .. tostring(math.random(1,4)))
-    self:handChanged(self.baize.apeHand)
+    local hand = self.baize.apeHand
+    hand.meldScore, hand.deadwood, hand.strs = self:findMeldsSlow(hand.cards)
+    hand:sort()
+    hand:fan()
     for i = 1, 5 do
         self.baize.apeHandLabels[i].text = self.baize.apeHand.strs[i] or ''
     end
-    self.baize.apeHandTotalLabel.text = string.format('Total %d x %d = %s',
-        self.baize.apeHand.meldScore,
+    self.baize.apeHandTotalLabel.text = string.format('Score %d x %d = %s',
+        hand.meldScore,
         self.apeDiscardBonus,
-        util.formatThousands(self.baize.apeHand.meldScore * self.apeDiscardBonus))
+        util.formatThousands(hand.meldScore * self.apeDiscardBonus))
 end
 
 ---@param card Card
@@ -290,6 +327,13 @@ function Jinn:action()
 
         Flash.new(string.format('Round %d', self.round))
 
+        do
+            local before = collectgarbage('count')
+            collectgarbage('collect')
+            local after = collectgarbage('count')
+            log.info('before', before, 'after', after, 'freed', before-after, 'KBytes')
+        end
+
     elseif self.state == 'recall' then
         self.baize:recall()
         self:setState 'setup'
@@ -304,11 +348,16 @@ function Jinn:action()
     elseif self.state == 'botKnockOrDraw' then
         -- bot must draw a card from stock or discard, or knock
 
-        if self.baize.botHand.deadwood == 0 and self.baize.botHand.meldScore > self.baize.apeHand.meldScore then
-            -- cheat - keep playing if losing
+        if self.botDiscardBonus > 0 and
+            self.baize.botHand.deadwood == 0 and
+            self.baize.botHand.meldScore * self.botDiscardBonus > self.baize.apeHand.meldScore * self.apeDiscardBonus then
+            -- cheat - only knock if winning (otherwise keep playing)
             Flash.new(string.format('%s knocks', _G.BOT_NAME))
             self:knock()
-        elseif self.baize.botHand.deadwood <= 10 and self.baize.botHand.meldScore >= 2000 then
+        elseif self.botDiscardBonus > 0 and
+            self.baize.botHand.deadwood <= 10 and 
+            self.baize.botHand.meldScore >= 2000 then
+            -- knock if bot feels it's doing well
             Flash.new(string.format('%s knocks', _G.BOT_NAME))
             self:knock()
         elseif not next(self.baize.stock.cards) then
@@ -325,7 +374,7 @@ function Jinn:action()
             local sc = self.baize.stock:peek()
             if sc then
                 table.insert(arr, sc)
-                stockScore, _, _ = self:findMelds(arr)
+                stockScore, _, _ = self:findMeldsFast(arr)
             end
             for _, c in ipairs(arr) do c.meld = 0 end   -- stops green cards in discard/stock
 
@@ -333,7 +382,7 @@ function Jinn:action()
             local dc = self.baize.discard:peek()
             if dc then
                 table.insert(arr, dc)
-                discardScore, _, _ = self:findMelds(arr)
+                discardScore, _, _ = self:findMeldsFast(arr)
             end
             for _, c in ipairs(arr) do c.meld = 0 end   -- stops green cards in discard/stock
 
@@ -386,7 +435,7 @@ function Jinn:action()
                         arr[#arr+1] = c
                     end
                 end
-                local score, _, _ = self:findMelds(arr)
+                local score, _, _ = self:findMeldsFast(arr)
                 if score >= bestScore then  -- try to discard rightmost (smallest ord)
                     bestScore = score
                     discardIndex = i
@@ -414,6 +463,13 @@ function Jinn:action()
         if not next(self.baize.stock.cards) then
             Flash.new('Stock empty')
             self:knock()
+        end
+
+        -- cheat for the eagle-eyed
+        if self.baize.apeHand.meldScore * self.apeDiscardBonus > self.baize.botHand.meldScore * self.botDiscardBonus then
+            self.baize.knockButton.foreColor = 'Ivory'
+        else
+            self.baize.knockButton.foreColor = 'LightGray'
         end
 
     elseif self.state == 'apeDiscard' then

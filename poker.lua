@@ -1,5 +1,8 @@
 -- poker.lua
 
+local bit = require("bit")
+local band, bor, lshift = bit.band, bit.bor, bit.lshift
+local log = require 'log'
 local util = require 'util'
 
 local P = {}
@@ -112,7 +115,6 @@ local function isStraight(hand)
     -- return false, false
 end
 
--- Filters out kickers/unscored cards for rank-grouping hands.
 ---@param hand Card[]
 ---@param handType string
 ---@return Card[]
@@ -250,6 +252,156 @@ local function generateCombinations(arr, k)
 end
 
 ---@param cards Card[]
+---@return integer, PokerInfo[]
+function P.meldomatic(cards)
+
+    ---@type Card[][]
+    local candidates
+    if #cards < 5 then
+        candidates = { cards }
+    else
+        candidates = generateCombinations(cards, 5)
+    end
+
+    ---@type PokerInfo[]
+    local list = {}
+    for i = 1, #candidates do
+        table.insert(list, classifyHand(candidates[i]))
+    end
+    table.sort(list, function(a,b) return a.ordSum * a.multiplier > b.ordSum * b.multiplier end)
+
+    -- Precompute bitmasks, sizes, and scores into flat arrays for LuaJIT speed
+
+    local n = #list
+    local max_cards = 52
+    local lo = {}
+    local hi = {}
+    local scores = {}
+    local sizes = {}
+    local suffix_sum = {}
+
+    for i = 1, n do
+        local entry = list[i]
+        local mask_lo, mask_hi = 0, 0
+        local set = entry.cards
+        for j = 1, #set do
+            local c = set[j]
+            mask_lo = bor(mask_lo, c.bit_lo)
+            mask_hi = bor(mask_hi, c.bit_hi)
+        end
+        lo[i] = mask_lo
+        hi[i] = mask_hi
+        scores[i] = entry.score
+        sizes[i] = #set
+    end
+
+    -- Precompute suffix sums for fast upper-bound pruning
+    suffix_sum[n + 1] = 0
+    for i = n, 1, -1 do
+        suffix_sum[i] = suffix_sum[i + 1] + scores[i]
+    end
+
+    local best_score = 0
+    local best_indices = {}
+    local current_indices = {}
+
+    -- recursive branch and bound search
+
+    local loops = 0
+
+    local function dfs(idx, cur_lo, cur_hi, cur_score, cur_depth, rem_cards)
+
+        loops = loops + 1
+
+        if cur_score > best_score then
+            best_score = cur_score
+            -- snapshot the winnign indicies
+            best_indices = {}
+            for i = 1, cur_depth do
+                best_indices[i] = current_indices[i]
+            end
+        end
+
+        -- out of items or not enough card capacity for even a 2-card set
+        if idx > n or rem_cards < 2 then
+            return
+        end
+
+        -- bound 1: even taking all remaining sets can't beat best_score
+        if cur_score + suffix_sum[idx] <= best_score then
+            return
+        end
+
+        -- bound 2: tighter bound using remaining card capacity (each set has at least 2 cards)
+        local max_picks = math.floor(rem_cards / 2)
+        local end_idx = idx + max_picks - 1
+        if end_idx < n then
+            -- sum of the next max_picks highest scores (valid since sorting is descending)
+            local optimistic_gain = suffix_sum[idx] - suffix_sum[end_idx + 1]
+            if cur_score + optimistic_gain <= best_score then
+                return
+            end
+        end
+
+        -- branch A : try taking the current set (if no card overlap)
+        local item_lo, item_hi = lo[idx], hi[idx]
+        if band(cur_lo, item_lo) == 0 and band(cur_hi, item_hi) == 0 then
+            current_indices[cur_depth + 1] = idx
+            dfs(
+                idx + 1,
+                bor(cur_lo, item_lo),
+                bor(cur_hi, item_hi),
+                cur_score + scores[idx],
+                cur_depth + 1,
+                rem_cards - sizes[idx]
+            )
+        end
+
+        -- branch B : skip the current set
+        dfs(idx + 1, cur_lo, cur_hi, cur_score, cur_depth, rem_cards)
+    end
+
+    dfs(1, 0, 0, 0, 0, max_cards)
+
+    -- reconstruct the resulting entries from the original list
+    local best_sets = {}
+    for i = 1, #best_indices do
+        best_sets[i] = list[best_indices[i]]
+    end
+
+    log.info('loops', loops, 'best_score', best_score, '#best_sets', #best_sets)
+    for i = 1, #best_sets do
+        local set = best_sets[i]
+       log.info(util.cards(set.cards))
+    end
+
+    return best_score, best_sets
+end
+
+---@param cards Card[]
+---@return PokerInfo[]
+function P.findAllHands(cards)
+    assert(type(cards)=='table' and #cards>0)
+    assert(isCard(cards[1]))
+
+    ---@type Card[][]
+    local candidates
+    if #cards < 5 then
+        candidates = { cards }
+    else
+        candidates = generateCombinations(cards, 5)
+    end
+
+    local list = {}
+    for i = 1, #candidates do
+        table.insert(list, classifyHand(candidates[i]))
+    end
+    table.sort(list, function(a,b) return a.ordSum * a.multiplier > b.ordSum * b.multiplier end)
+
+    return list
+end
+
+---@param cards Card[]
 ---@return PokerInfo
 function P.findBestHand(cards)
     assert(type(cards)=='table' and #cards>0)
@@ -263,9 +415,13 @@ function P.findBestHand(cards)
         candidates = generateCombinations(cards, 5)
     end
 
+    -- local unscored = 0
     local best
     for i = 1, #candidates do
+        -- #candidates 10 cards = 252
+        -- #candidates 11 cards = 462
         local eval = classifyHand(candidates[i])
+        -- if eval.multiplier == 0 then unscored = unscored + 1 end
         if not best then
             best = eval
         elseif eval.ordSum * eval.multiplier > best.ordSum * best.multiplier then
@@ -274,8 +430,8 @@ function P.findBestHand(cards)
         end
     end
 
-    assert(best)
-
+    -- assert(best)
+    -- log.info(#cards, 'cards:', #candidates, 'candidates, ', #candidates - unscored, 'scored')
     return best
 end
 
