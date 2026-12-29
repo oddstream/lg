@@ -74,7 +74,7 @@ function Jinn:setState(state)
 end
 
 ---@param cards Card[]
----@return integer, integer, string[]
+---@return integer, integer, string[], integer
 function Jinn:findMeldsFast(cards)
     -- all cards in the hand into deadwood (meld 6)
     for _, c in ipairs(cards) do
@@ -122,29 +122,26 @@ function Jinn:findMeldsFast(cards)
             deadwood = deadwood + c.score
         end
     end
-    return meldScore, deadwood, strs
+    return meldScore, deadwood, strs, meld
 end
 
 ---@param cards Card[]
----@return integer, integer, string[]
+---@return integer, integer, string[], integer
 function Jinn:findMeldsSlow(cards)
     -- all cards in the hand into deadwood (meld 6)
     for _, c in ipairs(cards) do
         c.meld = 6
     end
 
-    ---@type integer
-    local meld = 0
     ---@type string[]
     local strs = {}
 
     local meldScore, infos = poker.meldomatic(cards)
     for i = 1, #infos do
         local info = infos[i]
-        meld = meld + 1
         -- mark the cards in the poker hand
         for _, c in ipairs(info.cards) do
-            c.meld = meld
+            c.meld = i
         end
         strs[#strs+1] = string.format('%s %d x %d = %d',
             info.handType,
@@ -161,7 +158,7 @@ function Jinn:findMeldsSlow(cards)
         end
     end
 
-    return meldScore, deadwood, strs
+    return meldScore, deadwood, strs, #infos
 end
 
 --- this doesn't belong in Jinn, or Baize
@@ -185,11 +182,52 @@ end
 
 --- this doesn't belong in Jinn, or Baize
 function Jinn:apeHandChanged()
+
+    local function countPairs(cards)
+        local counts = {}
+        for i = 1, #cards do
+            local ord = cards[i].ord
+            counts[ord] = (counts[ord] or 0) + 1
+        end
+
+        local n = 0
+        for _, count in pairs(counts) do
+            n = n + count * (count - 1) / 2
+        end
+
+        log.info('pairs:', n)
+        return n
+    end
+
     util.play('move' .. tostring(math.random(1,4)))
     local hand = self.baize.apeHand
-    hand.meldScore, hand.deadwood, hand.strs = self:findMeldsSlow(hand.cards)
+
+    -- if countPairs(hand.cards) > 4 then
+    --     util.play('blip')
+    --     hand.meldScore, hand.deadwood, hand.strs = self:findMeldsFast(hand.cards)
+    -- else
+        hand.meldScore, hand.deadwood, hand.strs = self:findMeldsSlow(hand.cards)
+    -- end
     hand:sort()
     hand:fan()
+
+--[[
+    local meldScore, deadwood, strs, melds = self:findMeldsFast(hand.cards)
+    hand:sort()
+    hand:fan()
+    -- for slow, loops is high when there are a lot of possible melds,
+    -- eg 3 or 4 x pairs + other stuff (even if those pairs form two pairs)
+    -- slow: ac qc 9c 8c 7c + 10s 10c 2s 2c 2h  (1550) flush + full house
+    -- fast: ac qc 10c 9c 8c + 2s 2c 2h 10s 7c  (1020) flush + threes + deadwood
+    if melds <= 3 then
+        meldScore, deadwood, strs, _ = self:findMeldsSlow(hand.cards)
+        hand:sort()
+        hand:fan()
+    end
+    hand.meldScore = meldScore
+    hand.deadwood = deadwood
+    hand.strs = strs
+]]
     for i = 1, 5 do
         self.baize.apeHandLabels[i].text = self.baize.apeHand.strs[i] or ''
     end

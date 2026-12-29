@@ -255,6 +255,8 @@ end
 ---@return integer, PokerInfo[]
 function P.meldomatic(cards)
 
+    local startSeconds = love.timer.getTime()
+
     ---@type Card[][]
     local candidates
     if #cards < 5 then
@@ -266,14 +268,19 @@ function P.meldomatic(cards)
     ---@type PokerInfo[]
     local list = {}
     for i = 1, #candidates do
-        table.insert(list, classifyHand(candidates[i]))
+        local info = classifyHand(candidates[i])
+        -- filter out high cards / non-scoring hands for warm start
+        -- (single cards do not score)
+        -- score is never negative
+        if info.score > 0 then
+            list[#list+1] = info
+        end
     end
-    table.sort(list, function(a,b) return a.ordSum * a.multiplier > b.ordSum * b.multiplier end)
+    table.sort(list, function(a,b) return a.score > b.score end)
 
     -- Precompute bitmasks, sizes, and scores into flat arrays for LuaJIT speed
 
     local n = #list
-    local max_cards = 52
     local lo = {}
     local hi = {}
     local scores = {}
@@ -301,21 +308,43 @@ function P.meldomatic(cards)
         suffix_sum[i] = suffix_sum[i + 1] + scores[i]
     end
 
+    -- greedy warm-start (list is already sorted descending by score)
     local best_score = 0
     local best_indices = {}
-    local current_indices = {}
+    do
+        local g_lo, g_hi = 0, 0
+        for i = 1, n do
+            local item_lo, item_hi = lo[i], hi[i]
+            if band(g_lo, item_lo) == 0 and band(g_hi, item_hi) == 0 then
+                g_lo = bor(g_lo, item_lo)
+                g_hi = bor(g_hi, item_hi)
+                best_score = best_score + scores[i]
+                best_indices[#best_indices + 1] = i
+            end
+        end
+    end
 
     -- recursive branch and bound search
-
+    local current_indices = {}
     local loops = 0
 
     local function dfs(idx, cur_lo, cur_hi, cur_score, cur_depth, rem_cards)
 
         loops = loops + 1
+        -- check every 4096 loops 
+        if band(loops, 4095) == 0 then
+            if love.timer.getTime() - startSeconds > 0.333 then
+                if _G.DEBUGGING then
+                    util.play('fail')
+                    log.warn('meld-o-matic timout')
+                end
+                return
+            end
+        end
 
         if cur_score > best_score then
             best_score = cur_score
-            -- snapshot the winnign indicies
+            -- snapshot the winning indicies
             best_indices = {}
             for i = 1, cur_depth do
                 best_indices[i] = current_indices[i]
@@ -361,7 +390,7 @@ function P.meldomatic(cards)
         dfs(idx + 1, cur_lo, cur_hi, cur_score, cur_depth, rem_cards)
     end
 
-    dfs(1, 0, 0, 0, 0, max_cards)
+    dfs(1, 0, 0, 0, 0, #cards)
 
     -- reconstruct the resulting entries from the original list
     local best_sets = {}
@@ -369,10 +398,13 @@ function P.meldomatic(cards)
         best_sets[i] = list[best_indices[i]]
     end
 
-    log.info('loops', loops, 'best_score', best_score, '#best_sets', #best_sets)
-    for i = 1, #best_sets do
-        local set = best_sets[i]
-       log.info(util.cards(set.cards))
+    if _G.DEBUGGING then
+        local stopSeconds = love.timer.getTime()
+        log.info('loops:', util.formatThousands(loops), 'best_score:', best_score, 'seconds:', stopSeconds-startSeconds)
+        for i = 1, #best_sets do
+            local set = best_sets[i]
+            log.info(util.cards(set.cards)) -- TODO not sorted!?
+        end
     end
 
     return best_score, best_sets

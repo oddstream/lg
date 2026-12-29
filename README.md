@@ -68,10 +68,3 @@ Sounds by [kenney.nl](https://www.kenney.nl/assets) and Victor Vashenko.
 ## This is a work-in progress
 
 I'm just trying to make a simple and vaguely amusing core game. When that's done, there is a lot of scope for going full-Balatro, with an inter- and intra-round shops selling discarded cards, jokers, vouchers, wildcards, &c.
-
-A significant flaw at the moment is that the poker-scorer uses a greedy algorithm, in that it repeatedly finds the highest scoring poker hand in the whole hand, then finds the highest scoring poker hand in the leftover cards, and so on until there are no more poker hands.
-
-This is a classic greedy failure; for example the first poker hand found might steal cards from subsequent poker hands that, when added up, score higher.
-
-I need to do some bitmask dynamic programming to find the mathematically optimal partition into disjoint poker hands without greedy traps, as the grown-ups might say.
-
