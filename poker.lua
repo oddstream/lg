@@ -403,7 +403,7 @@ function P.meldomatic(cards)
         log.info('loops:', util.formatThousands(loops), 'best_score:', best_score, 'seconds:', stopSeconds-startSeconds)
         for i = 1, #best_sets do
             local set = best_sets[i]
-            log.info(util.cards(set.cards)) -- TODO not sorted!?
+            log.info(util.cards(set.cards)) -- TODO why is this sometimes not sorted? is that ok?
         end
     end
 

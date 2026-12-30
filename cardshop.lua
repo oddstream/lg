@@ -11,64 +11,26 @@ local Label = require 'ui_label'
 ---@class (exact) Cardshop
 ---@field __index Cardshop
 ---@field backgroundCanvas love.Canvas
----@field sourcePile Pile
----@field resultCallback function return Card in sourcePile
+---@field resultCallback function return Card
 ---@field cardPressed Card pressed/released/selected by ape using mouse
 ---@field new function
-
---- ooh look! an iterator!
----@param t table
----@param n integer
----@return function
-local function last(t, n)
-    local start = math.max(1, #t - n + 1)
-    local i = start - 1
-    return function()
-        i = i + 1
-        if i <= #t then
-            return i, t[i]
-        end
-    end
-end
 
 local Cardshop = {}
 Cardshop.__index = Cardshop
 setmetatable(Cardshop, {__index = Scene})
 
----@param sourcePile Pile
+---@param cards Card[]
 ---@param resultCallback function
-function Cardshop.new(sourcePile, resultCallback)
-    assert(type(sourcePile)=='table')
+function Cardshop.new(cards, resultCallback)
+    assert(type(cards)=='table')
     assert(type(resultCallback)=='function')
 
     local o = Scene.new('cardshop')
     setmetatable(o, Cardshop)
 
     o.backgroundCanvas = nil
-    o.sourcePile = sourcePile
+    o.cards = cards
     o.resultCallback = resultCallback
-    o.cards = {}
-
-    -- which cards to display, and how many?
-
-    -- could display a random selection, but we're trying to reduce the 'play against the
-    -- random number generator' gameplay
-
-    -- could display some of the highest value cards, but what if ape
-    -- is trying to build a flush, or just needs a low card to make their hand?
-
-    -- could display the most recently discarded cards, which would be topmost in ape's mind
-    -- this would be at most two hands of 5 cards, which would fit across screen ok
-
-    -- log.info(#sourcePile.cards, 'cards in sourcePile')
-
-    for _, c in last(sourcePile.cards, 10) do
-        -- makes no sense to show the last/top card from discard pile
-        if c ~= sourcePile:peek() then
-            table.insert(o.cards, c)
-        end
-        -- nb not reassigning Card ownership
-    end
 
     -- ape is used to seeing cards in descending order, so ...
     table.sort(o.cards, function(a, b) return a.ord > b.ord end)
@@ -85,12 +47,7 @@ function Cardshop:load()
 end
 
 function Cardshop:unload()
-    -- reposition cards from self.sourcePile to Baize.discard
     -- log.trace('card shop unloaded')
-    for _, c in ipairs(self.sourcePile.cards) do
-        c.x = c.owner.x     -- c.owner == Baize.discard
-        c.y = c.owner.y
-    end
     self.backgroundCanvas = nil
 end
 

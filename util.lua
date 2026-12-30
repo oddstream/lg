@@ -116,7 +116,6 @@ function Util.createGradientCanvas(color)
         function()
             love.graphics.rectangle('fill', 0, 0, ww, wh)
         end,
-        'radial',		-- gradient type
         ww2, wh2,		-- center of shape
         ww2, ww2,		-- width of shape
         backColor,		-- back color

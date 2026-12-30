@@ -73,9 +73,13 @@ function Jinn:setState(state)
     end
 end
 
+--- uses a greedy algorithm which is fast but misses some cases
+--- slow: ac qc 9c 8c 7c + 10s 10c 2s 2c 2h  (1550) flush + full house
+--- fast: ac qc 10c 9c 8c + 2s 2c 2h 10s 7c  (1020) flush + threes + deadwood
 ---@param cards Card[]
 ---@return integer, integer, string[], integer
 function Jinn:findMeldsFast(cards)
+
     -- all cards in the hand into deadwood (meld 6)
     for _, c in ipairs(cards) do
         c.meld = 6
@@ -122,12 +126,14 @@ function Jinn:findMeldsFast(cards)
             deadwood = deadwood + c.score
         end
     end
+
     return meldScore, deadwood, strs, meld
 end
 
 ---@param cards Card[]
 ---@return integer, integer, string[], integer
 function Jinn:findMeldsSlow(cards)
+
     -- all cards in the hand into deadwood (meld 6)
     for _, c in ipairs(cards) do
         c.meld = 6
@@ -165,7 +171,7 @@ end
 function Jinn:botHandChanged()
     util.play('move' .. tostring(math.random(1,4)))
     local hand = self.baize.botHand
-    hand.meldScore, hand.deadwood, hand.strs = self:findMeldsFast(hand.cards)
+    hand.meldScore, hand.deadwood, hand.strs = self:findMeldsSlow(hand.cards)
     hand:sort()
     hand:fan()
     for i = 1, 5 do
@@ -183,51 +189,18 @@ end
 --- this doesn't belong in Jinn, or Baize
 function Jinn:apeHandChanged()
 
-    local function countPairs(cards)
-        local counts = {}
-        for i = 1, #cards do
-            local ord = cards[i].ord
-            counts[ord] = (counts[ord] or 0) + 1
-        end
-
-        local n = 0
-        for _, count in pairs(counts) do
-            n = n + count * (count - 1) / 2
-        end
-
-        log.info('pairs:', n)
-        return n
-    end
-
     util.play('move' .. tostring(math.random(1,4)))
+
     local hand = self.baize.apeHand
-
-    -- if countPairs(hand.cards) > 4 then
-    --     util.play('blip')
-    --     hand.meldScore, hand.deadwood, hand.strs = self:findMeldsFast(hand.cards)
-    -- else
-        hand.meldScore, hand.deadwood, hand.strs = self:findMeldsSlow(hand.cards)
-    -- end
+    hand.meldScore, hand.deadwood, hand.strs = self:findMeldsSlow(hand.cards)
     hand:sort()
     hand:fan()
 
---[[
-    local meldScore, deadwood, strs, melds = self:findMeldsFast(hand.cards)
-    hand:sort()
-    hand:fan()
     -- for slow, loops is high when there are a lot of possible melds,
     -- eg 3 or 4 x pairs + other stuff (even if those pairs form two pairs)
     -- slow: ac qc 9c 8c 7c + 10s 10c 2s 2c 2h  (1550) flush + full house
     -- fast: ac qc 10c 9c 8c + 2s 2c 2h 10s 7c  (1020) flush + threes + deadwood
-    if melds <= 3 then
-        meldScore, deadwood, strs, _ = self:findMeldsSlow(hand.cards)
-        hand:sort()
-        hand:fan()
-    end
-    hand.meldScore = meldScore
-    hand.deadwood = deadwood
-    hand.strs = strs
-]]
+
     for i = 1, 5 do
         self.baize.apeHandLabels[i].text = self.baize.apeHand.strs[i] or ''
     end
@@ -335,6 +308,7 @@ function Jinn:cashout()
     else
         self:setState 'recall'
     end
+
 end
 
 function Jinn:action()
@@ -412,7 +386,7 @@ function Jinn:action()
             local sc = self.baize.stock:peek()
             if sc then
                 table.insert(arr, sc)
-                stockScore, _, _ = self:findMeldsFast(arr)
+                stockScore, _, _ = self:findMeldsSlow(arr)
             end
             for _, c in ipairs(arr) do c.meld = 0 end   -- stops green cards in discard/stock
 
@@ -420,9 +394,18 @@ function Jinn:action()
             local dc = self.baize.discard:peek()
             if dc then
                 table.insert(arr, dc)
-                discardScore, _, _ = self:findMeldsFast(arr)
+                discardScore, _, _ = self:findMeldsSlow(arr)
             end
             for _, c in ipairs(arr) do c.meld = 0 end   -- stops green cards in discard/stock
+
+            -- TODO
+            -- if self.baize:cardshopOpen() then
+            -- local cards = self.baize:cardshopCards()
+            -- foreach _, c in ipairs(cards) do
+            -- test card and add result to array (Card, score)
+            -- end
+            -- add stock, discard peeks to array
+            -- need to know source pile, if to pop or remove by index
 
             if stockScore > 0 or discardScore > 0 then
                 if stockScore > discardScore then
@@ -473,7 +456,7 @@ function Jinn:action()
                         arr[#arr+1] = c
                     end
                 end
-                local score, _, _ = self:findMeldsFast(arr)
+                local score, _, _ = self:findMeldsSlow(arr)
                 if score >= bestScore then  -- try to discard rightmost (smallest ord)
                     bestScore = score
                     discardIndex = i

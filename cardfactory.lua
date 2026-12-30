@@ -3,6 +3,7 @@
 local Card = require 'card'
 local util = require 'util'
 
+local gradient = require 'gradient'
 local log = require 'log'
 
 local pipInfo = {
@@ -240,7 +241,6 @@ function _G.cardTextureFactory()
         function()
             drawCardRect()
         end,
-        'radial',
         halfWidth, halfHeight,
         halfWidth, halfHeight,
         backColor,
@@ -260,7 +260,6 @@ function _G.cardTextureFactory()
         function()
             drawCardRect()
         end,
-        'radial',
         halfWidth, halfHeight,
         halfWidth, halfHeight,
         backColor,

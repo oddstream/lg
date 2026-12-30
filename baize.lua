@@ -7,7 +7,6 @@ local log = require 'log'
 local Button = require 'ui_button'
 local Label = require 'ui_label'
 local Flash = require 'ui_flash'
-local Fly = require 'ui_fly'
 local Cardshop = require 'cardshop'
 local Scene = require 'scene'
 local Pile = require 'pile'
@@ -60,6 +59,7 @@ local jinn = require 'jinn'
 ---@field botHand Hand
 ---@field apeHand Hand
 ---@field undoStack PileState
+---@field jinn Jinn
 ---@field new function
 ---@field load function
 ---@field unload function
@@ -196,8 +196,7 @@ function Baize.new(rounds)
             ['setup']           = 'hidden',
             ['gameover']        = 'hidden',
             ['apeKnockOrDraw']  = function()
-                -- only show cardshop button if ape can afford anything in it
-                if #o.discard.cards > 1 and o.jinn.apeDiscardBonus >= 11 then
+                if o:cardshopOpen() then
                     return 'enabled'
                 else
                     return 'hidden'
@@ -209,7 +208,7 @@ function Baize.new(rounds)
             ['cashout']         = 'hidden',
         },
         fn = function()
-            TransitionToScene(Cardshop.new(o.discard,
+            TransitionToScene(Cardshop.new(o:cardshopCards(),
                 ---@param c Card
                 function(c)
                     log.info('card returned from shop is', tostring(c))
@@ -219,6 +218,12 @@ function Baize.new(rounds)
                     o.jinn.apeDiscardBonus = o.jinn.apeDiscardBonus - c.score
                     o.jinn:notifyCardMove(c, o.discard, o.apeHand)
                     -- jinn setState 'apeDiscard' handled by notifyCardMove
+                    -- reposition cards from cardshop positions to Baize.discard
+                    for _, dc in ipairs(o.discard.cards) do
+                        dc.x = dc.owner.x     -- c.owner == Baize.discard
+                        dc.y = dc.owner.y
+                    end
+
                 end
         ))
         end,
@@ -359,6 +364,52 @@ end
 function Baize:unload()
     -- print "baize unloaded"
     self.backgroundCanvas = nil
+end
+
+---@return boolean
+function Baize:cardshopOpen()
+    if self.jinn and self.jinn.botDiscardBonus and self.jinn.apeDiscardBonus then
+        return #self.discard.cards > 1 and self.jinn.apeDiscardBonus >= 11 and self.jinn.botDiscardBonus >= 11
+    end
+    return false
+end
+
+---@return Card[]
+function Baize:cardshopCards()
+    -- which cards to display, and how many?
+
+    -- could display a random selection, but we're trying to reduce the 'play against the
+    -- random number generator' gameplay
+
+    -- could display some of the highest value cards, but what if ape
+    -- is trying to build a flush, or just needs a low card to make their hand?
+
+    -- could display the most recently discarded cards, which would be topmost in ape's mind
+    -- this would be at most two hands of 5 cards, which would fit across screen ok
+
+    --- ooh look! an iterator!
+    ---@param t table
+    ---@param n integer
+    ---@return function
+    local function last(t, n)
+        local start = math.max(1, #t - n + 1)
+        local i = start - 1
+        return function()
+            i = i + 1
+            if i <= #t then
+                return i, t[i]
+            end
+        end
+    end
+
+    local arr = {}
+    for _, c in last(self.discard.cards, 10) do
+        if c ~= self.discard:peek() then
+            arr[#arr+1] = c
+        end
+    end
+
+    return arr
 end
 
 function Baize:undoPush()
