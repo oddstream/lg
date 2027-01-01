@@ -10,7 +10,6 @@ local util = require 'util'
 ---@field __index Hand
 ---@field __tostring function
 ---@field size integer
----@field fanFactor number
 ---@field meldScore integer sum of all found melds in this hand's cards
 ---@field deadwood integer sum of all card score in this hand's deadwood
 ---@field strs string[] explanations of melds and their scores
@@ -22,7 +21,6 @@ local util = require 'util'
 ---@field fan function
 ---@field sort function
 ---@field setSize function
----@field createCopy function
 ---@field getWidth function
 ---@field getRect function
 ---@field repositionCards function
@@ -50,8 +48,7 @@ function Hand.new(type)
     else
         o.flipFunc = Card.flipDown
     end
-    o.size = 10 -- same as GR, enough for two five-card hands
-    o.fanFactor = 0.75
+    o.size = 10 -- same as GR, enough for two five-card hands (7 doesn't work with meldomatic)
     o.meldScore = 0
     o.deadwood = 0
     return setmetatable(o, Hand)
@@ -63,6 +60,20 @@ function Hand:push(c)
     self.flipFunc(c)
     -- send this card to Pile.push, which will set the owner to this hand
     Pile.push(self, c)
+end
+
+---@param c Card
+function Hand:insertAfterX(c)
+    -- (re)insert c after cards with a smaller value for x
+    -- classic 'insert into sorted list' problem
+    -- no need for binary search as list is not long
+    local i = 1
+    while i <= #self.cards and self.cards[i].x <= c.x do
+        i = i + 1
+    end
+    table.insert(self.cards, i, c)
+    c.owner = self
+    c.meld = 0
 end
 
 ---@param c Card, has been dragged to a new x,y position in this hand
@@ -80,55 +91,30 @@ function Hand:cardDragged(c)
 
     -- we can remove c from this table because we
     -- only need it's x position, not it's index
-    local idx = self:indexOf(c)
-    assert(idx)
-    table.remove(self.cards, idx)
-
-    -- reinsert c after cards with a smaller value for x
-    -- classic 'insert into sorted list' problem
-    -- no need for binary search as list is not long
-    local i = 1
-    while i <= #self.cards and self.cards[i].x <= c.x do
-        i = i + 1
-    end
-    table.insert(self.cards, i, c)
-    c.owner = self
-    c.meld = 0
-    -- Jinn:apeHandChanged called by Baize
+    self:removeCard(c)
+    self:insertAfterX(c)
 end
 
---- override default Pile behaviour to remove specific card from Hand
 ---@param c Card
 function Hand:removeCard(c)
-    local idx = self:indexOf(c)
-    assert(idx)
-    table.remove(self.cards, idx)
-    c.owner = nil
-    c.meld = 0
+    local idx = self:indexOf(c)     assert(idx)
+    Pile.removeByIndex(self, idx)
 end
 
 ---@param c Card
 function Hand:insertCard(c)
-    -- reinsert c after cards with a smaller value for x
-    -- classic 'insert into sorted list' problem
-    -- no need for binary search as list is always 10 items long
-    local i = 1
-    while i <= #self.cards and self.cards[i].x <= c.x do
-        i = i + 1
-    end
+    self:insertAfterX(c)
     c:flipUp()
-    table.insert(self.cards, i, c)
-    c.owner = self
-    c.meld = 0
 end
 
+--- returns width of hand pile, wide enough to hold .size + 1 cards
 ---@return number
 function Hand:getWidth()
     -- if self.cards == nil or #self.cards == 0 then
-    --      return 0
+    --      return _G.SETTINGS.cardWidth
     -- end
     -- Hand piles need space for .size + 1 cards
-    return self.size * _G.SETTINGS.cardWidth * self.fanFactor + _G.SETTINGS.cardWidth
+    return self.size * _G.SETTINGS.cardWidth * _G.SETTINGS.fanFactor + _G.SETTINGS.cardWidth
 end
 
 function Hand:getRect()
@@ -169,7 +155,7 @@ function Hand:fan()
             end
         end
         c:transitionTo(x, y)
-        x = x + (_G.SETTINGS.cardWidth * self.fanFactor)
+        x = x + (_G.SETTINGS.cardWidth * _G.SETTINGS.fanFactor)
     end
 end
 
@@ -186,25 +172,6 @@ function Hand:sort()
                 return a.suit < b.suit
             end
         end)
-    self:fan()
-end
-
----@param n integer
-function Hand:setSize(n)
-    self.size = n
-    -- fanFactor could be computed based on Hand size
-    -- for now, 0.75 is good up to Hand size 10
-    self.fanFactor = 0.75
-end
-
---- create a copy of this hand's cards, for passing to poker type function
----@return Card[]
-function Hand:createCopy()
-    local arr = {}
-    for _, c in ipairs(self.cards) do
-        table.insert(arr, c)
-    end
-    return arr
 end
 
 --- override base class Pile:resize() because Hand is wider than a stacked Pile

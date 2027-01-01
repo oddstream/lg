@@ -14,6 +14,8 @@ if arg[2] == "debug" then
     _G.DEBUGGING = true
 end
 
+_G.MANUAL = true
+
 -- _G.BOT_NAME = love.system.getOS()
 _G.BOT_NAME = 'Roboto'
 
@@ -39,7 +41,7 @@ local util = require 'util'
 ---@type string
 _G.LGRP_VERSION = '0'
 ---@type string
-_G.LGRP_VERSION_DATE = '2026-12-19'
+_G.LGRP_VERSION_DATE = '2027-01-01'
 
 -- for k, v in pairs(package.loaded) do
 -- 	print(k, v)
@@ -110,16 +112,16 @@ _G.LGRP_SOUNDS = {
 
 love.audio.setVolume(0.5)
 
-if not _G.table.contains then
-    function _G.table.contains(tab, val)
-        for index, value in ipairs(tab) do
-            if value == val then
-                return true, index
-            end
-        end
-        return false, 0
-    end
-end
+-- if not _G.table.contains then
+--     function _G.table.contains(tab, val)
+--         for index, value in ipairs(tab) do
+--             if value == val then
+--                 return true, index
+--             end
+--         end
+--         return false, 0
+--     end
+-- end
 
 -- instance of a Scenes object, holding stack of Scene objects, with the current scene at index 1
 -- local to this file, but accessible to all scene files via the TransitionToScene() and

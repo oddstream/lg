@@ -96,23 +96,6 @@ local function isStraight(hand)
     end
 
     return true
-
-    -- for i = 2, 5 do
-    --     if vals[i] == vals[i - 1] then
-    --         return false, false
-    --     end
-    -- end
-
-    -- if vals[5] - vals[1] == 4 then
-    --     return true, (vals[1] == 10)
-    -- end
-
-    -- Wheel straight: A-2-3-4-5 -> sorted values are 2, 3, 4, 5, 14
-    -- if vals[1] == 2 and vals[2] == 3 and vals[3] == 4 and vals[4] == 5 and vals[5] == 14 then
-    --     return true, false
-    -- end
-
-    -- return false, false
 end
 
 ---@param hand Card[]
@@ -259,7 +242,7 @@ function P.meldomatic(cards)
 
     ---@type Card[][]
     local candidates
-    if #cards < 5 then
+    if #cards <= 5 then
         candidates = { cards }
     else
         candidates = generateCombinations(cards, 5)

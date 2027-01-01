@@ -232,12 +232,29 @@ end
 ---@param from Pile
 ---@param to Pile
 function Jinn:notifyCardMove(card, from, to)
-    if self.state == 'apeKnockOrDraw'
+
+    if self.state == 'botKnockOrDraw'
+        and (from == self.baize.stock or from == self.baize.discard)
+        and to == self.baize.botHand
+    then
+        self:botHandChanged()
+        self.state = 'botDiscard'
+
+    elseif self.state == 'apeKnockOrDraw'
         and (from == self.baize.stock or from == self.baize.discard)
         and to == self.baize.apeHand
     then
         self:apeHandChanged()
         self.state = 'apeDiscard'
+
+    elseif self.state == 'botDiscard'
+        and from == self.baize.botHand
+        and to == self.baize.discard
+    then
+        self.botDiscardBonus = self.botDiscardBonus + card.score
+        self:botHandChanged()
+        self:setState 'apeKnockOrDraw'
+
     elseif self.state == 'apeDiscard'
         and from == self.baize.apeHand
         and to == self.baize.discard
@@ -245,6 +262,9 @@ function Jinn:notifyCardMove(card, from, to)
         self.apeDiscardBonus = self.apeDiscardBonus + card.score
         self:apeHandChanged()
         self:setState 'botKnockOrDraw'
+
+    else
+        log.error('notifyCardMove does not know how to handle this')
     end
 end
 
@@ -321,6 +341,9 @@ function Jinn:action()
         self.botDiscardBonus = 0
         self.apeDiscardBonus = 0
 
+        -- MAYBE TODO Hand.new(7) hand.layout()
+        -- or Baize:createHands(size)
+
         self.baize:deal()
         self:botHandChanged()
         self:apeHandChanged()
@@ -337,7 +360,11 @@ function Jinn:action()
             self:setState 'apeKnockOrDraw'  -- ape goes first on round 1
         end
 
-        Flash.new(string.format('Round %d', self.round))
+        if self.round == self.rounds then
+            Flash.new('Final round')
+        else
+            Flash.new(string.format('Round %d', self.round))
+        end
 
         do
             local before = collectgarbage('count')
@@ -361,13 +388,12 @@ function Jinn:action()
         -- bot must draw a card from stock or discard, or knock
 
         if self.botDiscardBonus > 0 and
-            self.baize.botHand.deadwood == 0 and
-            self.baize.botHand.meldScore * self.botDiscardBonus > self.baize.apeHand.meldScore * self.apeDiscardBonus then
-            -- cheat - only knock if winning (otherwise keep playing)
-            Flash.new(string.format('%s knocks', _G.BOT_NAME))
+            self.baize.botHand.deadwood == 0 then
+            -- knock immediately on gin hand - odd but winning heuristic
+            Flash.new(string.format('%s knocks!', _G.BOT_NAME))
             self:knock()
         elseif self.botDiscardBonus > 0 and
-            self.baize.botHand.deadwood <= 10 and 
+            self.baize.botHand.deadwood <= 10 and
             self.baize.botHand.meldScore >= 2000 then
             -- knock if bot feels it's doing well
             Flash.new(string.format('%s knocks', _G.BOT_NAME))
@@ -381,22 +407,23 @@ function Jinn:action()
             -- create a copy of hand, add peeked discard card, test
             -- use best source, or highest ord if a tie
             local stockScore, discardScore = 0, 0
+            local arr
 
-            local arr = self.baize.botHand:createCopy()
             local sc = self.baize.stock:peek()
             if sc then
+                arr = self.baize.botHand:copyCards()
                 table.insert(arr, sc)
                 stockScore, _, _ = self:findMeldsSlow(arr)
             end
-            for _, c in ipairs(arr) do c.meld = 0 end   -- stops green cards in discard/stock
+            for _, c in ipairs(arr) do c.meld = 0 end   -- stops deadwood-marked cards in discard/stock
 
-            arr = self.baize.botHand:createCopy()
             local dc = self.baize.discard:peek()
             if dc then
+                arr = self.baize.botHand:copyCards()
                 table.insert(arr, dc)
                 discardScore, _, _ = self:findMeldsSlow(arr)
             end
-            for _, c in ipairs(arr) do c.meld = 0 end   -- stops green cards in discard/stock
+            for _, c in ipairs(arr) do c.meld = 0 end   -- stops deadwood-marked cards in discard/stock
 
             -- TODO
             -- if self.baize:cardshopOpen() then
@@ -407,25 +434,27 @@ function Jinn:action()
             -- add stock, discard peeks to array
             -- need to know source pile, if to pop or remove by index
 
-            if stockScore > 0 or discardScore > 0 then
+            if stockScore == 0 or discardScore == 0 then
+                log.error('Bot cannot draw a card')
+                self:knock()
+            else
                 if stockScore > discardScore then
                     self.baize.botHand:push(self.baize.stock:pop())
+                    self:notifyCardMove(sc, self.baize.stock, self.baize.botHand)
                 elseif discardScore > stockScore then
                     self.baize.botHand:push(self.baize.discard:pop())
+                    self:notifyCardMove(sc, self.baize.discard, self.baize.botHand)
                 else
                     -- choosing stock or discard makes no difference,
                     -- so pick the highest ranked card
                     if sc.ord > dc.ord then
                         self.baize.botHand:push(self.baize.stock:pop())
+                        self:notifyCardMove(sc, self.baize.stock, self.baize.botHand)
                     else
                         self.baize.botHand:push(self.baize.discard:pop())
+                        self:notifyCardMove(sc, self.baize.discard, self.baize.botHand)
                     end
                 end
-                self:botHandChanged()
-                self:setState 'botDiscard'
-            else
-                log.error('Bot cannot draw a card')
-                self:knock()
             end
         end
 
@@ -475,9 +504,7 @@ function Jinn:action()
         local c = hand:removeByIndex(discardIndex)
         -- log.info('bot discards', util.card(c), 'meld', c.meld)
         self.baize.discard:push(c)
-        self.botDiscardBonus = self.botDiscardBonus + c.score
-        self:botHandChanged()
-        self:setState 'apeKnockOrDraw'
+        self:notifyCardMove(c, self.baize.botHand, self.baize.discard)
 
     elseif self.state == 'apeKnockOrDraw' then
         -- waiting for ape, do nothing

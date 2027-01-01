@@ -183,7 +183,8 @@ function Pile:fan()
 end
 
 function Pile:sort()
-    -- do nothing, cards are stacked on top of each other
+    -- do nothing, by default cards are stacked on top of each other
+    -- also, down at this level, we don't care how cards are arranged
 end
 
 --[[

@@ -14,20 +14,28 @@ _G.SETTINGS = {
     cardRoundness = 200 / 16,
     cardRadius = 200 / Ratio / 16,
 
-    -- aniSpeed needs to be less than baize.update.elapsed (1.0)
-    aniSpeed = 0.9,
+    -- aniSpeed needs to be less than updateSpeed
+    updateSpeed = 1.2,
+    aniSpeed = 0.8,
+    fanFactor = 0.75,
 
     cardColors = {
         -- ['♦'] = 'Crimson',
-        ['♦'] = 'Firebrick',
-        ['♥'] = 'Crimson',
+        -- ['♥'] = 'Crimson',
         -- ['♣'] = 'Black',
-        ['♣'] = 'MidnightBlue',
-        ['♠'] = 'Black',
-    },
+        -- ['♠'] = 'Black',
 
-    -- shopSize = 10,  -- maximum number of cards to display in card shop
-    -- shopMarkup = 7, -- multiply by card value
+        -- ['♦'] = 'Purple',
+        -- ['♥'] = 'Crimson',
+        -- ['♣'] = 'MidnightBlue',
+        -- ['♠'] = 'Black',
+
+        -- 'jewel tone set'
+        ['♦'] = 'Navy',
+        ['♥'] = 'Crimson',
+        ['♣'] = 'Teal',
+        ['♠'] = 'Purple',
+    },
 }
 
 _G.SETTINGS.resize = function(ww, wh)

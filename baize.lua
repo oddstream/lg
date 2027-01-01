@@ -58,6 +58,7 @@ local jinn = require 'jinn'
 ---@field discard Discard
 ---@field botHand Hand
 ---@field apeHand Hand
+---@field melds Meld[]
 ---@field undoStack PileState
 ---@field jinn Jinn
 ---@field new function
@@ -150,7 +151,7 @@ function Baize.new(rounds)
             ['gameover']        = 'hidden',
             -- ['apeKnockOrDraw']  = 'enabled',
             ['apeKnockOrDraw']  = function()
-                if o.apeHand.deadwood <= 10 then
+                if o.apeHand.deadwood <= 10 and o.jinn.apeDiscardBonus > 0 then
                     return 'enabled'
                 else
                     return 'disabled'
@@ -653,17 +654,8 @@ function Baize:mouseReleased(x, y, button, istouch, presses)
             -- log.info('mouseReleased', card, 'dragged to', card.x, card.y)
             local dst = self:largestIntersection(c)
             if not dst then
-                -- dragging a hand card into nowhere - short cut for dragging to discard pile
-                if self.jinn:isAllowed(c, c.owner, self.discard) then
-                    local from, to = c.owner, self.discard
-                    from:removeCard(c)
-                    to:push(c)
-                    c:stopDrag()
-                    self.jinn:notifyCardMove(c, from, to)
-                else
-                    c:cancelDrag()
-                    c.owner:fan() -- animate dragged card back to owner
-                end
+                c:cancelDrag()
+                c.owner:fan() -- animate dragged card back to owner
             else
                 -- log.info('drag', card, 'from', card.owner, 'to', dst)
                 if c.owner == dst then
@@ -844,7 +836,7 @@ function Baize:update(dt_seconds)
     end
 
     self.elapsed = self.elapsed + dt_seconds
-    if self.elapsed > 1.0 then
+    if self.elapsed > _G.SETTINGS.updateSpeed then
         self.jinn:action()
         self.elapsed = 0.0
     end

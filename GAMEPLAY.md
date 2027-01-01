@@ -1,39 +1,59 @@
-You have hit a classic **dominant-strategy bug** in hybrid card games: when rank-ordering is monotonic (high always beats low) and the win/scoring condition rewards high cards without a matching cost, players collapse into a single "hoard high, dump low" heuristic instead of reading discards, building melds, or bluffing.
+Let’s break down the math of your scoring formula:
 
-To break that strategy, you have to change **at least one of the three places** where card rank matters: **scoring/deadwood**, **hand/meld legality**, or **information/bidding incentives**.
+$$\text{Total Score} = H \times D$$
 
-## 1. Invert or asymmetrize scoring (the cleanest fix)
+Where $H$ is the sum of your formed poker hands (each hand's card sum $\times$ Poker Squares multiplier) and $D$ is the cumulative sum of your discarded card values.
 
-In Gin Rummy, deadwood penalizes high cards; in Poker, high ranks help combinations. If your game rewards high hands *and* lets players shed low cards for free, there is no tension.
+### 1. The Core Trade-off: $H$ vs. $D$
 
-- **Deadwood tax on high cards (Gin-style):** Any unmelded card left in hand—or used to pay a betting/draw cost—scores negatively by face value (A=1, K=10 or 13). Hoarding Kings and Aces becomes a liability if an opponent goes out or calls a showdown early.
-- **Reverse or split pot weighting:** Award the main showdown pot to poker combinations, but award a **low-deadwood bonus** (or "undercut" multiplier) to whoever sheds the most points. Now holding a pair of Kings is only good if you can actually meld or protect them.
-- **Ace/Low-card utility:** Make Aces or 2s **wildcards**, **meld extenders**, or **veto/discard-lock cards** so dumping low cards actively surrenders tactical control.
+Because the total score is a product of two independent pools ($H$ and $D$), every card you draw acts as either an **additive boost to your base hand value** ($H$) or an **additive boost to your global multiplier** ($D$).
 
-## 2. Tie rank value to *constraints*, not just raw size
+By taking partial derivatives (or just looking at the percentage change), adding a card of value $v$ to your discards increases your total score by:
 
-If high cards are always strictly better in melds and showdowns, players won't risk breaking a high pair.
+$$\frac{\Delta \text{Score}}{\text{Score}} = \frac{v}{D}$$
 
-- **Meld caps or parity rules:** Require melds to stay under a point cap (e.g., max 24 points) or alternate high/low cards. High cards become harder to fit into valid sets/runs than mid-range connectors.
-- **Hand-size / table-limit pressure:** Limit how many face cards can be **laid off** or **shown** in a single round, forcing players to carry dead high cards through multiple betting streets.
-- **Suit/rank synergy over peak rank:** Give **suited connectors** or **three-of-a-kind low sets** a multiplier (e.g., 2-3-4 suited beats an unpaired high-card showdown) so mid/low cards create real ceilings.
+Adding that same card into a poker hand with multiplier $M$ increases your total score by:
 
-## 3. Punish predictable discards (poker-side interaction)
+$$\frac{\Delta \text{Score}}{\text{Score}} = \frac{v \times M}{H}$$
 
-In a Rummy-Poker hybrid, a player who always dumps 2s–6s broadcasts their hand and gives opponents cheap reads.
+**The Golden Equilibrium:** A card is worth more in your *discard pile* than in your *hand* whenever:
 
-- **Discard-as-tell / claim mechanics:** When you discard a card, opponents can **challenge** or **buy** it into their meld/showdown pool—or your discard sets the **minimum/maximum rank** allowed on the next street. Dumping low cards constantly hands opponents free tempo or shape control.
-- **Pot-odds / buy-in scaled by rank:** Make drawing from the discard pile or holding high cards in a showdown cost **chips/ante proportional to rank** (e.g., keeping face cards on the table costs extra per betting round).
-- **Knock / "Gin" risk on high hands:** Allow a player to force a showdown when they suspect an opponent is sitting on heavy unmelded high cards; if the hoarder can't meld them, they take a massive penalty.
+$$\frac{1}{D} > \frac{M}{H} \iff \frac{H}{D} > M$$
 
-## 4. How to pick the right fix for your loop
+That is a remarkably clean rule of thumb. Notice that the card's own value $v$ cancels out when comparing putting it in a *single* existing hand versus discarding it—what matters is your current **Hand-to-Discard ratio** ($H/D$) relative to the hand's multiplier ($M$).
 
-| **If your win condition is...**                       | **Best first rule change**                              | **Side effect to watch**                              |
-| ----------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------- |
-| **Poker showdown** (best 5-card / meld hand wins pot) | Deadwood penalty on unmelded high cards at showdown     | Can slow down play if players stall waiting for melds |
-| **Rummy meld-out** (empty hand / low deadwood wins)   | Cap meld points or penalize unplayed high cards heavily | Might make low-card rush the new dominant strategy    |
-| **Chip/betting attrition** (outlast opponents)        | Betting/upkeep cost tied to held high cards             | Can cause runaway snowballs if early leader gets rich |
+### 2. Why Your Design Actually *Kills* the "Hoard High, Dump Low" Bug (And Creates a New One)
 
-### Quick playtest protocol
+In a **mid-to-late game state** where you already have a strong hand:
 
-Change **one** lever at a time and run 20–30 hands with a "High-Hoarder bot" (always discards lowest, always keeps highest). A healthy fix should force that bot to either **lose on deadwood/upkeep** or **abandon its script** to take mid-range melds.
+- Suppose you have a **Straight** ($10+J+Q+K+A = 51$ points $\times 15 = 765$) and a **One Pair** of $2$s ($4 \times 2 = 8$).
+  - Total $H = 773$.
+- Suppose you've discarded 5 low cards totaling $D = 20$.
+  - Your current ratio is $\frac{H}{D} = \frac{773}{20} = 38.65$.
+
+Now compare what happens if you draw an **Ace** ($v = 11$):
+
+- **Keep it in a Pair** ($M = 2$): You add $11 \times 2 = 22$ to $H$ (new $H = 795$). Total score: $795 \times 20 = \mathbf{15,900}$.
+- **Discard it** ($D$ increases by $11$): New $D = 31$. Total score: $773 \times 31 = \mathbf{23,963}$.
+
+Burning the Ace beats keeping it in a pair by **+8,063 points** (+50% score!). Because $38.65$ is vastly higher than $M=2$ (or even $M=15$ for a Straight), **the game flips into a "Build One Monster Hand, Burn Everything High" meta** once your base hand is established.
+
+#### Where the "Nobody Wants the Twos" Paradox Shows Up
+
+Even though discarding high cards is mathematically optimal late in the round, you still **can't knock** until your deadwood sum is $\le 10$. This creates a brilliant three-way tension:
+
+1. **High cards in a big hand** ($M \ge 20$): Keep them.
+2. **High cards in a small hand or deadwood** ($M \le 15$): Burn them for $D$ (to pump the multiplier).
+3. **Low cards (2s, 3s)**: You only want them in your deadwood so you can legally knock when $H \times D$ peaks.
+
+### 3. Two Balance Pressure Points to Watch
+
+- **Early-Game Snowball vs. Stall:**
+
+  When $D$ is small (say, turns 1–3, $D \approx 5\text{–}10$), the marginal value of discarding a single face card ($10$) is massive—it can literally double or triple your total score. This makes **drawing from the discard pile** very punishing early on unless the card directly completes a high-tier hand ($M \ge 20$), because taking a discard costs you a free turn to raise $D$.
+
+- **The AM-GM Peak (Optimal Round Length):**
+
+  If a player has a fixed pool of card values in a round, $H \times D$ is maximized when the *relative* gains equalize ($\frac{H}{D} \approx M$). Because Poker Squares multipliers go up to $100$ (Royal Flush) and $75$ (Straight Flush), a player who hits a massive hand early is heavily incentivized **not to knock**—they want to drag the round out as long as possible to keep feeding high cards into $D$, while holding 2s/3s in deadwood as an "eject button" if Roboto starts threatening to knock.
+
+If you ever want to test whether your multiplier curve is slightly too steep, one simple tweak is switching $D$ from a **pure multiplier** ($H \times D$) to a **dampened/additive-bonus multiplier** like $H \times (1 + \frac{D}{10})$, which preserves the incentive to burn high cards while keeping single-turn scores from exploding from 1,500 to 25,000 off one lucky face-card discard.
